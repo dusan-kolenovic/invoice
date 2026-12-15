@@ -1,0 +1,1161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Invoice ingestion dashboard (sample data)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+<style>
+/* Hours design system tokens, light theme */
+:root {
+  --font-anthropic-sans: Figtree, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --color-fg: #1E2A3A; --color-fg-muted: #5A626D; --color-panel: #FFFFFF; --color-border-line: #E0DFDE;
+  --color-ok: #3DB8B0; --color-bad: #C8412F;
+  --cds-radius: 20px; --cds-surface-popover: #FFFFFF; --cds-border: #E0DFDE;
+  --cds-shadow-popover: 0 8px 24px rgba(30, 42, 58, 0.12); --cds-text-secondary: #5A626D;
+  --cds-chart-grid: #ECEAE7; --cds-chart-reference: #9AA0A8;
+}
+html { background: #F5F3F0; }
+[hidden] { display: none !important; }
+body { margin: 0; padding: 40px 32px 64px; font-family: var(--font-anthropic-sans); font-size: 15px; }
+body > .ii { max-width: 1240px; margin: 0 auto; }
+@media (max-width: 640px) { body { padding: 24px 16px 48px; } }
+</style>
+<style>
+.ii { container-type: inline-size; display: flex; flex-direction: column; gap: 56px; font-family: var(--font-anthropic-sans); color: var(--color-fg); -webkit-font-smoothing: antialiased; }
+.ii p, .ii h1, .ii h2, .ii h3 { margin: 0; }
+.ii ::selection { background: color-mix(in srgb, var(--color-fg) 14%, transparent); }
+.ii-view { display: flex; flex-direction: column; gap: 56px; }
+
+/* top row: brand, view switch, sample tag */
+.ii-top { display: flex; align-items: center; gap: 12px 18px; flex-wrap: wrap; margin-bottom: -28px; }
+.ii-brand { display: flex; align-items: center; gap: 10px; font-weight: 500; font-size: 17px; }
+.ii-mark { width: 26px; height: 13px; border-radius: 26px 26px 0 0; background: linear-gradient(135deg, #F27059 0%, #C85C8E 55%, #9B8FD4 100%); flex: none; }
+.ii-views { display: inline-flex; padding: 3px; gap: 2px; border-radius: 999px; background: color-mix(in srgb, var(--color-fg) 7%, transparent); }
+.ii-views button { border: 0; background: transparent; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--color-fg-muted); padding: 7px 16px; border-radius: 999px; cursor: pointer;
+  transition: background-color 160ms cubic-bezier(0.22, 0.61, 0.36, 1), color 160ms cubic-bezier(0.22, 0.61, 0.36, 1), transform 120ms cubic-bezier(0.22, 0.61, 0.36, 1); }
+.ii-views button[aria-pressed="true"] { background: var(--color-panel); color: var(--color-fg); box-shadow: 0 1px 3px color-mix(in srgb, var(--color-fg) 14%, transparent); }
+.ii-views button:active { transform: scale(0.97); }
+.ii-views button:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) { .ii-views button[aria-pressed="false"]:hover { color: var(--color-fg); } }
+.ii-tagpill { margin-left: auto; font-size: 12px; font-weight: 600; padding: 4px 11px; border-radius: 999px; color: var(--color-fg-muted); background: var(--color-panel); border: 1px solid var(--color-border-line); }
+
+/* hero: the Hours sunrise, as on the Cash App views */
+.ii-hero { position: relative; overflow: hidden; border-radius: 28px; color: #fff; display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 40px; padding: 36px 36px 32px 44px;
+  background: linear-gradient(118deg, #DE5F45 0%, #F27059 28%, #D9607A 55%, #C85C8E 74%, #9B8FD4 100%); }
+.ii-hero::after { content: ""; position: absolute; inset: 0; pointer-events: none; background-size: 128px;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E"); }
+.ii-glow { position: absolute; border-radius: 50%; filter: blur(60px); pointer-events: none; }
+.ii-glow.a { width: 460px; height: 380px; right: -60px; top: -220px; background: rgba(255, 190, 150, 0.6); }
+.ii-glow.b { width: 360px; height: 360px; left: 28%; bottom: -240px; background: rgba(155, 143, 212, 0.5); }
+.ii-hero > :not(.ii-glow) { position: relative; z-index: 1; }
+.ii-hstats { display: flex; flex-direction: column; align-self: stretch; }
+.ii-hstat { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 14px 0; }
+.ii-hstat + .ii-hstat { border-top: 1px solid rgba(255, 255, 255, 0.28); }
+.ii-hstat:first-child { padding-top: 2px; }
+.ii-hstat:last-child { padding-bottom: 2px; }
+.ii-hk { font-size: 14px; font-weight: 600; line-height: 1.3; color: #fff; margin-bottom: 8px !important; }
+.ii-hv { font-size: 42px; font-weight: 300; letter-spacing: -0.02em; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ii-hv small { font-size: 18px; color: rgba(255, 255, 255, 0.8); margin-left: 4px; letter-spacing: 0; }
+.ii-hl { margin-top: 7px; font-size: 13px; line-height: 1.4; color: rgba(255, 255, 255, 0.8); font-variant-numeric: tabular-nums; }
+.ii-glass { position: relative; padding: 16px 18px 10px; border-radius: 18px; background: rgba(255, 255, 255, 0.22); border: 1px solid rgba(255, 255, 255, 0.35); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); }
+.ii-glass h2 { font-size: 18px; font-weight: 600; letter-spacing: -0.005em; line-height: 1.25; color: #fff; }
+.ii-gsub { margin-top: 3px !important; font-size: 13px; line-height: 18px; height: 18px; color: rgba(255, 255, 255, 0.82); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ii-hchart { position: relative; height: 226px; margin-top: 10px; }
+.ii-hchart svg { display: block; overflow: visible; }
+.ii-hax { font-size: 11px; fill: rgba(255, 255, 255, 0.8); font-variant-numeric: tabular-nums; }
+.ii-hlbl { font-size: 12px; font-weight: 600; fill: #fff; font-variant-numeric: tabular-nums; }
+.ii-hkey { display: flex; gap: 6px 16px; height: 18px; margin-top: 6px; overflow: hidden; font-size: 12px; line-height: 18px; color: rgba(255, 255, 255, 0.92); white-space: nowrap; }
+.ii-hkey span { display: flex; align-items: center; gap: 6px; }
+.ii-hkey i { width: 10px; height: 10px; border-radius: 3px; background: #fff; }
+.ii-hkey i.mid { background: rgba(255, 255, 255, 0.6); }
+.ii-hkey i.dim { background: rgba(255, 255, 255, 0.25); }
+.ii-hkey i.line { width: 16px; height: 0; border-radius: 0; border-top: 2.5px solid #fff; background: none; }
+.ii-hkey i.line2 { width: 16px; height: 0; border-radius: 0; border-top: 2px solid rgba(255, 255, 255, 0.62); background: none; position: relative; }
+.ii-hkey i.goal { width: 16px; height: 0; border-radius: 0; border-top: 2px dashed rgba(255, 255, 255, 0.7); background: none; }
+.ii-ctip { position: absolute; top: 4px; pointer-events: none; white-space: nowrap; background: #1E2A3A; color: #fff; border-radius: 10px; padding: 8px 10px; font-size: 12px; line-height: 1.5;
+  box-shadow: 0 10px 30px rgba(30, 42, 58, 0.25); opacity: 0; transform: translateY(4px); transition: opacity 160ms cubic-bezier(0.22, 0.61, 0.36, 1), transform 160ms cubic-bezier(0.22, 0.61, 0.36, 1); z-index: 2; }
+.ii-ctip.is-on { opacity: 1; transform: none; }
+.ii-ctip span { color: rgba(255, 255, 255, 0.72); }
+.ii-empty { padding: 16px 0; font-size: 13px; opacity: 0.8; }
+@container (max-width: 820px) {
+  .ii-hero { grid-template-columns: minmax(0, 1fr); padding: 26px 20px 20px; gap: 22px; }
+  .ii-hstats { flex-direction: row; flex-wrap: wrap; gap: 18px 0; }
+  .ii-hstat { flex: 1 1 160px; padding: 0 16px; }
+  .ii-hstat:first-child { padding-left: 0; }
+  .ii-hstat + .ii-hstat { border-top: 0; border-left: 1px solid rgba(255, 255, 255, 0.28); }
+  .ii-hv { font-size: 34px; }
+}
+
+/* sections and panels */
+.ii-sec { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.ii-sechead { display: flex; align-items: baseline; justify-content: space-between; gap: 6px 16px; flex-wrap: wrap; }
+.ii-sechead h2 { font-size: 26px; font-weight: 300; letter-spacing: -0.01em; line-height: 1.2; text-wrap: balance; }
+.ii-sechead p { flex: 0 0 100%; font-size: 14px; color: var(--color-fg-muted); }
+.ii-when { font-size: 14px; color: var(--color-fg-muted); font-variant-numeric: tabular-nums; }
+.ii-when b { color: var(--color-fg); font-weight: 600; }
+.ii-panel { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); box-shadow: 0 2px 10px color-mix(in srgb, var(--color-fg) 6%, transparent); min-width: 0; }
+.ii-split { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); grid-template-rows: auto 1fr; gap: 18px 28px; }
+.ii-split.even { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+/* side by side: both headings share one row and both panels share the next, so the panels start and end level */
+.ii-split > .ii-sec { display: grid; grid-row: span 2; grid-template-rows: subgrid; gap: 18px; }
+.ii-split > .ii-sec > .ii-panel { display: flex; flex-direction: column; }
+@container (max-width: 940px) {
+  .ii-split, .ii-split.even { display: flex; flex-direction: column; gap: 56px; }
+  .ii-split > .ii-sec { display: flex; }
+}
+.ii-tip { position: absolute; pointer-events: none; white-space: nowrap; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: 10px; padding: 7px 10px; font-size: 12.5px; z-index: 2;
+  opacity: 0; transform: translateY(4px); transition: opacity 160ms cubic-bezier(0.22, 0.61, 0.36, 1), transform 160ms cubic-bezier(0.22, 0.61, 0.36, 1); }
+.ii-tip.is-on { opacity: 1; transform: none; }
+.ii-tip span { color: var(--cds-text-secondary); }
+.ii-ax { font-size: 12px; fill: var(--cds-text-secondary); font-variant-numeric: tabular-nums; }
+.ii-axv { font-size: 13px; font-weight: 600; fill: var(--color-fg); font-variant-numeric: tabular-nums; }
+
+/* management: money */
+.ii-movedpanel { padding: 24px 28px 18px; }
+.ii-movedchart { position: relative; flex: 1; min-height: 240px; }
+.ii-movedchart svg { position: absolute; left: 0; top: 0; display: block; overflow: visible; }
+.ii-waitpanel { padding: 26px 28px; display: flex; flex-direction: column; gap: 22px; }
+.ii-wv { font-size: 44px; font-weight: 300; letter-spacing: -0.02em; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ii-wv small { font-size: 18px; color: var(--color-fg-muted); margin-left: 4px; letter-spacing: 0; }
+.ii-wl { font-size: 14px; font-weight: 600; margin-bottom: 8px !important; }
+.ii-wm { margin-top: 8px; font-size: 13px; color: var(--color-fg-muted); font-variant-numeric: tabular-nums; }
+.ii-wblock + .ii-wblock { border-top: 1px solid var(--color-border-line); padding-top: 22px; }
+.ii-link { align-self: flex-start; margin-top: auto; border: 1px solid var(--color-border-line); background: var(--color-panel); color: var(--color-fg); font: inherit; font-size: 13px; font-weight: 600; padding: 8px 14px; border-radius: 999px; cursor: pointer;
+  transition: background-color 160ms cubic-bezier(0.22, 0.61, 0.36, 1), transform 120ms cubic-bezier(0.22, 0.61, 0.36, 1); }
+.ii-link:active { transform: scale(0.97); }
+.ii-link:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) { .ii-link:hover { background: color-mix(in srgb, var(--color-fg) 5%, var(--color-panel)); } }
+
+/* management: from portal invoice to verified upload */
+.ii-botpanel { padding: 26px 30px 0; }
+.ii-funnel { position: relative; min-height: 236px; display: grid; align-content: start; }
+.ii-fst { display: grid; grid-template-columns: minmax(150px, 3fr) minmax(0, 8fr) 64px; gap: 16px; align-items: center; padding: 6px 8px; margin: 0 -8px; border-radius: 10px; }
+@media (hover: hover) and (pointer: fine) { .ii-fst:hover { background: color-mix(in srgb, var(--color-fg) 4%, transparent); } }
+.ii-fl { font-size: 14px; font-weight: 500; }
+.ii-ft { position: relative; height: 22px; display: flex; gap: 2px; }
+.ii-ft i { display: block; height: 100%; border-radius: 4px; transform-origin: 0 50%; }
+.ii-fn { text-align: right; font-size: 18px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.ii-fdrop { display: grid; grid-template-columns: minmax(150px, 3fr) minmax(0, 8fr) 64px; gap: 16px; padding: 2px 0 4px; font-size: 13px; color: var(--color-fg-muted); font-variant-numeric: tabular-nums; }
+.ii-fdrop span { grid-column: 2; }
+.ii-fdrop.bad { color: var(--color-bad); font-weight: 600; }
+.ii-botkpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 20px -30px 0; border-top: 1px solid var(--color-border-line); }
+.ii-bk { padding: 22px 30px 24px; border-left: 1px solid var(--color-border-line); }
+.ii-bk:first-child { border-left: 0; }
+.ii-bkl { font-size: 14px; font-weight: 600; margin-bottom: 8px !important; }
+.ii-bkv { font-size: 40px; font-weight: 300; letter-spacing: -0.02em; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ii-bkv small { font-size: 18px; color: var(--color-fg-muted); margin-left: 4px; letter-spacing: 0; }
+.ii-bkm { margin-top: 8px; font-size: 13px; line-height: 1.4; color: var(--color-fg-muted); }
+@container (max-width: 720px) {
+  .ii-botpanel { padding: 22px 22px 0; }
+  .ii-fst, .ii-fdrop { grid-template-columns: minmax(0, 1fr) 56px; gap: 4px 12px; }
+  .ii-fl { grid-column: 1 / -1; }
+  .ii-fdrop span { grid-column: 1; }
+  .ii-botkpis { grid-template-columns: minmax(0, 1fr); margin: 16px -22px 0; }
+  .ii-bk { padding: 18px 22px; border-left: 0; border-top: 1px solid var(--color-border-line); }
+  .ii-bk:first-child { border-top: 0; }
+}
+
+/* operations: age of the waiting money */
+.ii-agepanel { padding: 26px 30px 22px; }
+.ii-agechart { position: relative; min-height: 320px; }
+.ii-agechart svg { display: block; overflow: visible; }
+.ii-alv { font-size: 22px; font-weight: 300; letter-spacing: -0.01em; fill: var(--color-fg); font-variant-numeric: tabular-nums; }
+.ii-alx { font-size: 15px; font-weight: 600; fill: var(--color-fg); }
+.ii-alc { font-size: 13.5px; fill: var(--cds-text-secondary); font-variant-numeric: tabular-nums; }
+.ii-alz { font-size: 15px; font-weight: 600; fill: var(--color-fg); font-variant-numeric: tabular-nums; }
+.ii-alzs { font-size: 13.5px; font-weight: 400; fill: var(--cds-text-secondary); font-variant-numeric: tabular-nums; }
+@container (max-width: 720px) { .ii-agepanel { padding: 22px; } .ii-alv { font-size: 18px; } }
+
+/* operations: bars */
+.ii-barpanel { padding: 22px 28px 20px; }
+.ii-bars { position: relative; display: grid; gap: 4px; min-height: 210px; align-content: start; }
+.ii-grp { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; font-weight: 600; padding: 12px 0 4px; border-top: 1px solid var(--color-border-line); }
+.ii-grp:first-child { border-top: 0; padding-top: 0; }
+.ii-grp span { font-weight: 400; color: var(--color-fg-muted); font-variant-numeric: tabular-nums; }
+.ii-bar { display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 9fr) 96px; gap: 14px; align-items: center; font-size: 13.5px; padding: 6px 8px; margin: 0 -8px; border-radius: 10px; }
+.ii-bars.narrow .ii-bar { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 96px; }
+@media (hover: hover) and (pointer: fine) { .ii-bar:hover { background: color-mix(in srgb, var(--color-fg) 4%, transparent); } }
+.ii-bt { position: relative; height: 10px; border-radius: 999px; background: color-mix(in srgb, var(--color-fg) 6%, transparent); overflow: hidden; }
+.ii-bt i { position: absolute; inset: 0 auto 0 0; border-radius: 999px; transform-origin: 0 50%; }
+.ii-bv { text-align: right; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ii-bv small { font-weight: 400; color: var(--color-fg-muted); margin-left: 4px; }
+
+/* operations: table and the portal's own words */
+.ii-tpanel { padding: 6px 24px 8px; }
+.ii-tablewrap { overflow-x: auto; }
+.ii-table { width: 100%; border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.ii-table th { text-align: left; font-size: 12px; font-weight: 600; color: var(--color-fg-muted); padding: 16px 12px 10px 0; border-bottom: 1px solid var(--color-border-line); white-space: nowrap; }
+.ii-table td { padding: 12px 12px 12px 0; border-bottom: 1px solid var(--color-border-line); white-space: nowrap; }
+.ii-table tr:last-child td { border-bottom: 0; }
+.ii-table .r { text-align: right; }
+.ii-table .m { color: var(--color-fg-muted); }
+.ii-table .strong { font-weight: 600; }
+@media (hover: hover) and (pointer: fine) { .ii-table tbody tr:hover td { background: color-mix(in srgb, var(--color-fg) 3%, transparent); } }
+.ii-sort { border: 0; background: none; font: inherit; color: inherit; padding: 2px 0; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; border-radius: 4px;
+  transition: color 160ms cubic-bezier(0.22, 0.61, 0.36, 1); }
+.ii-sort::after { content: "\2195"; font-size: 12px; opacity: 0.45; }
+.ii-sort.is-desc, .ii-sort.is-asc { color: var(--color-fg); }
+.ii-sort.is-desc::after { content: "\2193"; opacity: 1; }
+.ii-sort.is-asc::after { content: "\2191"; opacity: 1; }
+.ii-sort:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) { .ii-sort:hover { color: var(--color-fg); } }
+.ii-badge { display: inline-flex; font-size: 11.5px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: color-mix(in srgb, var(--color-fg) 7%, transparent); color: var(--color-fg-muted); }
+.ii-msgpanel { padding: 8px 24px; }
+.ii-msgs { position: relative; min-height: 200px; }
+.ii-msg { padding: 14px 0; border-top: 1px solid var(--color-border-line); }
+.ii-msg:first-child { border-top: 0; }
+.ii-mq { font-size: 14.5px; line-height: 1.45; }
+.ii-mm { display: flex; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; margin-top: 6px; font-size: 12.5px; color: var(--color-fg-muted); font-variant-numeric: tabular-nums; }
+.ii-mm b { color: var(--color-fg); font-weight: 600; }
+
+/* definitions */
+.ii-defs { border-top: 1px solid var(--color-border-line); padding-top: 18px; }
+.ii-defs summary { cursor: pointer; font-size: 14px; font-weight: 600; color: var(--color-fg-muted); }
+.ii-defs summary:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 2px; border-radius: 4px; }
+.ii-defs dl { display: grid; grid-template-columns: minmax(140px, 1fr) minmax(0, 3fr); gap: 10px 24px; margin: 16px 0 0; font-size: 14px; line-height: 1.5; }
+.ii-defs dt { font-weight: 600; }
+.ii-defs dd { margin: 0; color: var(--color-fg-muted); }
+@container (max-width: 640px) { .ii-defs dl { grid-template-columns: minmax(0, 1fr); gap: 2px; } .ii-defs dd { margin-bottom: 10px; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .ii-rise > * { animation: ii-rise 560ms cubic-bezier(0.22, 0.61, 0.36, 1) both; }
+  .ii-rise > :nth-child(2) { animation-delay: 90ms; }
+  .ii-rise > :nth-child(3) { animation-delay: 170ms; }
+}
+@keyframes ii-rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@media print {
+  .ii-views, .ii-link { display: none; }
+  #operations { break-before: page; }
+}
+</style>
+<script>
+// Small stand-in for the dashboard runtime: loads the CSV files, runs the calculations, draws what is visible.
+(() => {
+  const calcs = {}, draws = {}, results = {};
+  let status = 'loading';
+  const visible = (el) => !el.closest('[hidden]');
+  function drawAll() {
+    if (status === 'loading') return;
+    document.querySelectorAll('[data-draw]').forEach((el) => {
+      const fn = draws[el.getAttribute('data-draw')];
+      if (fn && visible(el)) { try { fn(el); } catch (e) { console.error(el.getAttribute('data-draw'), e); } }
+    });
+  }
+  window.dash = {
+    colors: ['#F27059', '#9B8FD4', '#3DB8B0', '#6BA3E8', '#F29E4C'],
+    calc: (id, def) => { calcs[id] = def; },
+    draw: (name, fn) => { draws[name] = fn; },
+    data: (id) => (status === 'ok' ? { status: 'ok', data: results[id] || [] } : { status }),
+    setLink: (view) => { history.replaceState(null, '', '#' + view); requestAnimationFrame(drawAll); },
+  };
+  window.addEventListener('DOMContentLoaded', async () => {
+    try {
+      const files = ['monthly', 'weekly', 'daily', 'open_queue'];
+      const tables = await Promise.all(files.map((f) => d3.csv('data/' + f + '.csv')));
+      files.forEach((f, i) => { results[f] = tables[i]; });
+      Object.entries(calcs).forEach(([id, def]) => { results[id] = def.fn(...def.inputs.map((i) => results[i])); });
+      status = 'ok';
+    } catch (e) { console.error(e); status = 'error'; }
+    drawAll();
+    let t;
+    window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(drawAll, 150); });
+  });
+})();
+</script>
+</head>
+<body>
+<div class="ii">
+  <div class="ii-top" id="top">
+    <div class="ii-brand"><span class="ii-mark" aria-hidden="true"></span>Invoice ingestion</div>
+    <div class="ii-views" role="group" aria-label="Dashboard view">
+      <button type="button" data-goto="management" aria-pressed="true">Management</button>
+      <button type="button" data-goto="operations" aria-pressed="false">Operations</button>
+    </div>
+    <span class="ii-tagpill">Sample data · MVP shown live since September</span>
+  </div>
+
+  <!-- ================= MANAGEMENT VIEW ================= -->
+  <section class="ii-view" id="management" aria-label="Management view">
+
+    <section class="ii-hero" id="mg-hero" aria-label="North Star: verified uploads">
+      <span class="ii-glow a" aria-hidden="true"></span><span class="ii-glow b" aria-hidden="true"></span>
+      <div class="ii-hstats ii-rise">
+        <div class="ii-hstat" id="mg-rate-all">
+          <p class="ii-hk">Automation rate · all portal customers</p>
+          <div class="ii-hv" data-draw="mg-rate-all" data-source="mg" data-field="rate_all" data-row="0">—</div>
+          <p class="ii-hl">Verified invoice uploads: <span data-draw="mg-verified" data-source="mg" data-field="verified" data-row="0">—</span> of <span data-draw="mg-portal" data-source="mg" data-field="portal_invoices" data-row="0">—</span> invoices · <span data-draw="mg-month" data-source="mg" data-field="month_label" data-row="0">—</span></p>
+        </div>
+        <div class="ii-hstat" id="mg-rate-mvp">
+          <p class="ii-hk">Automation rate · MVP customers</p>
+          <div class="ii-hv" data-draw="mg-rate-mvp" data-source="mg" data-field="rate_mvp" data-row="0">—</div>
+          <p class="ii-hl">Verified invoice uploads: <span data-draw="mg-mvp-verified" data-source="mg" data-field="mvp_verified" data-row="0">—</span> of <span data-draw="mg-mvp-invoices" data-source="mg" data-field="mvp_invoices" data-row="0">—</span> invoices · <span data-draw="mg-month-b" data-source="mg" data-field="month_label" data-row="0">—</span></p>
+        </div>
+        <div class="ii-hstat" id="mg-moved">
+          <p class="ii-hk">Moved to same-day upload</p>
+          <div class="ii-hv" data-draw="mv-value" data-source="moved" data-field="moved_value" data-row="0">—</div>
+          <p class="ii-hl"><span data-draw="mv-count" data-source="moved" data-field="moved_count" data-row="0">—</span> invoices in the last 4 weeks</p>
+        </div>
+      </div>
+      <div class="ii-glass" id="mg-chart-card">
+        <h2>Automation rate by month</h2>
+        <p class="ii-gsub">Share of invoices uploaded by a bot and verified in the portal</p>
+        <div class="ii-hchart" data-draw="mg-chart" data-source="monthly"></div>
+        <div class="ii-hkey" aria-hidden="true"><span><i class="line"></i>All portal customers</span><span><i class="line2"></i>MVP customers</span><span><i class="goal"></i>HighRadius promise</span></div>
+      </div>
+    </section>
+
+    <div class="ii-split">
+      <section class="ii-sec" id="moved" aria-labelledby="movedH">
+        <div class="ii-sechead"><h2 id="movedH">Moved to same-day upload, by week</h2><p>Invoices that used to wait about 17.5 days for a manual upload, now verified in the portal the day they are issued.</p></div>
+        <div class="ii-panel ii-movedpanel" id="moved-panel" data-embeddable>
+          <div class="ii-movedchart" data-draw="moved-chart" data-source="weekly"></div>
+        </div>
+      </section>
+      <section class="ii-sec" id="waiting" aria-labelledby="waitH">
+        <div class="ii-sechead"><h2 id="waitH">Still waiting for a manual upload</h2><p>Failed or not attempted by a bot, and not yet uploaded by hand.</p></div>
+        <div class="ii-panel ii-waitpanel" id="wait-panel" data-embeddable>
+          <div class="ii-wblock">
+            <p class="ii-wl">Waiting now</p>
+            <div class="ii-wv" data-draw="q-value" data-source="queue" data-field="value_open" data-row="0">—</div>
+            <p class="ii-wm"><span data-draw="q-open" data-source="queue" data-field="open" data-row="0">—</span> invoices</p>
+          </div>
+          <div class="ii-wblock">
+            <p class="ii-wl">Waiting over <span data-draw="obligation">—</span> days</p>
+            <div class="ii-wv" data-draw="q-od-value" data-source="queue" data-field="value_overdue" data-row="0">—</div>
+            <p class="ii-wm"><span data-draw="q-overdue" data-source="queue" data-field="overdue" data-row="0">—</span> invoices</p>
+          </div>
+          <button type="button" class="ii-link" data-goto="operations">See these invoices in the Operations view</button>
+        </div>
+      </section>
+    </div>
+
+    <section class="ii-sec" id="verified" aria-labelledby="verH">
+      <div class="ii-sechead"><h2 id="verH">From invoice to verified upload</h2><span class="ii-when" data-draw="mg-month-year" data-source="mg" data-field="month_year" data-row="0">—</span><p>Every invoice that needs a portal upload, whichever bot tried it: HighRadius or ours. Only a verified upload counts.</p></div>
+      <div class="ii-panel ii-botpanel" id="verified-panel" data-embeddable>
+        <div class="ii-funnel" data-draw="funnel" data-source="mg"></div>
+        <div class="ii-botkpis">
+          <div class="ii-bk" id="kpi-ftp">
+            <p class="ii-bkl">First-time pass</p>
+            <div class="ii-bkv" data-draw="mg-ftp" data-source="mg" data-field="ftp" data-row="0">—</div>
+            <p class="ii-bkm">Share of the invoices a bot tried that were verified on the first try, with no human touch</p>
+          </div>
+          <div class="ii-bk" id="kpi-days">
+            <p class="ii-bkl">Days from invoice to portal</p>
+            <div class="ii-bkv"><span data-draw="mg-days" data-source="mg" data-field="days" data-row="0">—</span><small>days</small></div>
+            <p class="ii-bkm">Average from invoice issue to verified upload.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </section>
+
+  <!-- ================= OPERATIONS VIEW ================= -->
+  <section class="ii-view" id="operations" aria-label="Operations view" hidden>
+
+    <section class="ii-hero" id="op-hero" aria-label="Last working day">
+      <span class="ii-glow a" aria-hidden="true"></span><span class="ii-glow b" aria-hidden="true"></span>
+      <div class="ii-hstats ii-rise">
+        <div class="ii-hstat" id="op-verified">
+          <p class="ii-hk">Verified invoice uploads</p>
+          <div class="ii-hv" data-draw="ld-verified" data-source="lastday" data-field="verified" data-row="0">—</div>
+          <p class="ii-hl"><span data-draw="ld-day" data-source="lastday" data-field="day_label" data-row="0">—</span> · of <span data-draw="ld-portal" data-source="lastday" data-field="portal_invoices" data-row="0">—</span> invoices that need a portal upload</p>
+        </div>
+        <div class="ii-hstat" id="op-failed">
+          <p class="ii-hk">Failed · needs a fix</p>
+          <div class="ii-hv" data-draw="ld-failed" data-source="lastday" data-field="failed" data-row="0">—</div>
+          <p class="ii-hl">A bot tried; the portal or login said no</p>
+        </div>
+        <div class="ii-hstat" id="op-notatt">
+          <p class="ii-hk">Not attempted · no bot tried</p>
+          <div class="ii-hv" data-draw="ld-notatt" data-source="lastday" data-field="not_attempted" data-row="0">—</div>
+          <p class="ii-hl">Not set up, data missing, or stopped by the check</p>
+        </div>
+      </div>
+      <div class="ii-glass" id="op-chart-card">
+        <h2>Invoices that need a portal upload, by day</h2>
+        <p class="ii-gsub">Last run <span data-draw="ld-run" data-source="lastday" data-field="run_time" data-row="0">—</span> · <span data-draw="ld-status" data-source="lastday" data-field="run_status" data-row="0">—</span></p>
+        <div class="ii-hchart" data-draw="daily-chart" data-source="daily"></div>
+        <div class="ii-hkey" aria-hidden="true"><span><i></i>Verified upload</span><span><i class="mid"></i>Failed</span><span><i class="dim"></i>Not attempted</span></div>
+      </div>
+    </section>
+
+    <section class="ii-sec" id="age" aria-labelledby="ageH">
+      <div class="ii-sechead"><h2 id="ageH">Waiting for upload, by age</h2><span class="ii-when"><b data-draw="q-open-2" data-source="queue" data-field="open" data-row="0">—</b> invoices · <b data-draw="q-value-2" data-source="queue" data-field="value_open" data-row="0">—</b></span></div>
+      <div class="ii-panel ii-agepanel" id="age-panel" data-embeddable>
+        <div class="ii-agechart" data-draw="ages" data-source="ages"></div>
+      </div>
+    </section>
+
+    <div class="ii-split">
+      <section class="ii-sec" id="why" aria-labelledby="whyH">
+        <div class="ii-sechead"><h2 id="whyH">Why invoices are waiting</h2></div>
+        <div class="ii-panel ii-barpanel" id="why-panel" data-embeddable>
+          <div class="ii-bars" data-draw="reasons" data-source="reasons"></div>
+        </div>
+      </section>
+      <section class="ii-sec" id="where" aria-labelledby="whereH">
+        <div class="ii-sechead"><h2 id="whereH">Waiting by portal</h2><p>Each waiting invoice counted once, under the portal it should go to.</p></div>
+        <div class="ii-panel ii-barpanel" id="where-panel" data-embeddable>
+          <div class="ii-bars narrow" data-draw="portals" data-source="portals"></div>
+        </div>
+      </section>
+    </div>
+
+    <div class="ii-split even">
+      <section class="ii-sec" id="oldest" aria-labelledby="oldestH">
+        <div class="ii-sechead"><h2 id="oldestH">Top 10 waiting invoices</h2></div>
+        <div class="ii-panel ii-tpanel" id="oldest-panel" data-embeddable>
+          <div class="ii-tablewrap">
+            <table class="ii-table" id="table-oldest" data-source="open_queue" data-row-key="invoice">
+              <thead>
+                <tr>
+                  <th data-field="invoice">Invoice</th>
+                  <th data-field="customer">Customer</th>
+                  <th data-field="amount_usd" class="r" aria-sort="none"><button type="button" class="ii-sort" data-sort="amount_usd" aria-label="Sort by amount">Amount</button></th>
+                  <th data-field="days_waiting" class="r" aria-sort="descending"><button type="button" class="ii-sort is-desc" data-sort="days_waiting" aria-label="Sort by days waiting">Days</button></th>
+                  <th data-field="state">State</th>
+                  <th data-field="reason">Reason</th>
+                </tr>
+              </thead>
+              <tbody data-draw="oldest"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+      <section class="ii-sec" id="words" aria-labelledby="wordsH">
+        <div class="ii-sechead"><h2 id="wordsH">Failures in the portal's own words</h2><p>Exactly what the portal showed when it refused an upload.</p></div>
+        <div class="ii-panel ii-msgpanel" id="words-panel" data-embeddable>
+          <div class="ii-msgs" data-draw="messages" data-source="messages"></div>
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <details class="ii-defs" id="definitions">
+    <summary>How we count</summary>
+    <dl>
+      <dt>Invoice that needs a portal upload</dt><dd>An invoice we issued that must go into a customer's AP portal. Counted on the day it is issued, whether or not any bot tried it.</dd>
+      <dt>Verified invoice upload</dt><dd>Read back from the portal with the same invoice number, amount and PO, the PDF attached, and a status that is not draft or rejected. This is the North Star: only a verified upload counts as uploaded.</dd>
+      <dt>Failed</dt><dd>A bot tried, and the portal or the login said no. It shows the portal's own words.</dd>
+      <dt>Not attempted</dt><dd>No bot tried. The reason is one of: customer not set up, data missing, or stopped by the check before submit.</dd>
+      <dt>Automation rate</dt><dd>The share of invoices that need a portal upload that a bot uploaded and we verified in the portal, whichever bot did it: HighRadius or ours. Shown for all portal customers and for MVP customers, so a good MVP rate cannot hide how much is still done by hand.</dd>
+      <dt>First-time pass</dt><dd>The share of the invoices a bot tried that were verified on the first try, with no human touch. A retry after a fix does not count.</dd>
+      <dt>Moved to same-day upload</dt><dd>Invoices that used to wait for a manual upload and are now verified in the portal on the day they are issued.</dd>
+      <dt>HighRadius promise</dt><dd>HighRadius was expected to upload about 30% of the invoices that need a portal upload.</dd>
+    </dl>
+  </details>
+</div>
+
+<script>
+const TARGET = 30;      // HighRadius promise: share of invoices that need a portal upload it was expected to load
+const OBLIGATION = 10;  // days within which we must upload after invoice issue
+window.II = { TARGET, OBLIGATION, EASE: 'cubic-bezier(0.22, 0.61, 0.36, 1)' };
+// Entry motion plays once per drawing, on its first draw with rows, and never with reduced motion.
+window.iiPlayed = window.iiPlayed || {};
+window.iiPlayOnce = (key) => {
+  if (window.iiPlayed[key]) return false;
+  window.iiPlayed[key] = true;
+  return window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
+};
+window.iiMoney = (v) => (v >= 1e6 ? '$' + (v / 1e6).toFixed(1) + 'M' : v >= 1e3 ? '$' + Math.round(v / 1e3) + 'K' : '$' + Math.round(v));
+
+dash.calc('mg', {
+  title: 'Last month: verified uploads',
+  description: 'Last month from the monthly file: invoices that need a portal upload, bot tries, verified invoice uploads, MVP customers, first-time pass and days to portal.',
+  inputs: ['monthly'],
+  fn: (monthly) => {
+    const m = monthly.slice().sort((a, b) => (a.month < b.month ? -1 : 1));
+    const last = m[m.length - 1];
+    if (!last) return [];
+    const pct = (a, b) => (b > 0 ? Math.round(1000 * a / b) / 10 : null);
+    const portal = +last.portal_invoices, verified = +last.verified, tried = +last.tried, said = +last.said_uploaded;
+    return [{
+      month_label: new Date(last.month + '-01T00:00:00Z').toLocaleString('en-GB', { month: 'long', timeZone: 'UTC' }),
+      month_year: new Date(last.month + '-01T00:00:00Z').toLocaleString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }),
+      portal_invoices: portal, tried, said_uploaded: said, verified,
+      rate_all: pct(verified, portal),
+      mvp_invoices: +last.mvp_invoices, mvp_verified: +last.mvp_verified,
+      rate_mvp: pct(+last.mvp_verified, +last.mvp_invoices),
+      not_verified: said - verified, not_verified_value: +last.not_verified_value,
+      first_pass: +last.first_pass, ftp: pct(+last.first_pass, tried),
+      days: +last.avg_days,
+    }];
+  },
+});
+
+dash.calc('moved', {
+  title: 'Moved to same-day upload, last 4 weeks',
+  description: 'The last 4 weeks of the weekly file: invoices that used to wait for a manual upload and are now verified on their day of issue.',
+  inputs: ['weekly'],
+  fn: (weekly) => {
+    const w = weekly.slice().sort((a, b) => (a.week_start < b.week_start ? -1 : 1)).slice(-4);
+    if (!w.length) return [];
+    return [{ moved_count: w.reduce((s, r) => s + (+r.moved_count || 0), 0), moved_value: w.reduce((s, r) => s + (+r.moved_value || 0), 0) }];
+  },
+});
+
+dash.calc('queue', {
+  title: 'Waiting for upload now',
+  description: 'Invoices not yet in the portal (failed or not attempted), with their value in $, and those waiting over 10 days.',
+  inputs: ['open_queue'],
+  fn: (queue) => {
+    const sum = (rows) => Math.round(rows.reduce((s, q) => s + (+q.amount_usd || 0), 0));
+    const overdue = queue.filter((q) => +q.days_waiting > OBLIGATION);
+    return [{ open: queue.length, value_open: sum(queue), overdue: overdue.length, value_overdue: sum(overdue) }];
+  },
+});
+
+dash.calc('lastday', {
+  title: 'Last working day',
+  description: 'The last day in the daily file: invoices that need a portal upload, and how each one ended.',
+  inputs: ['daily'],
+  fn: (daily) => {
+    const d = daily.slice().sort((a, b) => (a.date < b.date ? -1 : 1));
+    const last = d[d.length - 1];
+    if (!last) return [];
+    return [{
+      day_label: last.weekday + ' ' + last.label,
+      portal_invoices: +last.portal_invoices, verified: +last.verified, failed: +last.failed, not_attempted: +last.not_attempted,
+      run_time: last.weekday + ' ' + last.label + ', ' + last.run_time, run_status: last.run_status,
+    }];
+  },
+});
+
+dash.calc('ages', {
+  title: 'Waiting money by age',
+  description: 'Invoices not yet in the portal, grouped by days since issue, with their total value in $.',
+  inputs: ['open_queue'],
+  fn: (queue) => [
+    ['0–10 days', 0, 10], ['11–20 days', 11, 20], ['21–30 days', 21, 30], ['Over 30 days', 31, 100000],
+  ].map(([bucket, lo, hi]) => {
+    const rows = queue.filter((q) => +q.days_waiting >= lo && +q.days_waiting <= hi);
+    return { bucket, count: rows.length, value: Math.round(rows.reduce((s, q) => s + (+q.amount_usd || 0), 0)) };
+  }),
+});
+
+dash.calc('reasons', {
+  title: 'Waiting by state and reason',
+  description: 'Invoices not yet in the portal, by state (failed or not attempted) and reason, with their value in $.',
+  inputs: ['open_queue'],
+  fn: (queue) => {
+    const g = new Map();
+    queue.forEach((q) => {
+      const k = q.state + '|' + q.reason;
+      const r = g.get(k) || { state: q.state, reason: q.reason, count: 0, value: 0 };
+      r.count += 1; r.value += +q.amount_usd || 0; g.set(k, r);
+    });
+    const order = { Failed: 0, 'Not attempted': 1 };
+    return [...g.values()].map((r) => ({ ...r, value: Math.round(r.value) }))
+      .sort((a, b) => (order[a.state] - order[b.state]) || (b.value - a.value));
+  },
+});
+
+dash.calc('portals', {
+  title: 'Waiting by portal',
+  description: 'Invoices not yet in the portal, by the customer\'s portal, with their value in $.',
+  inputs: ['open_queue'],
+  fn: (queue) => {
+    const g = new Map();
+    queue.forEach((q) => { const r = g.get(q.portal) || { portal: q.portal, count: 0, value: 0 }; r.count += 1; r.value += +q.amount_usd || 0; g.set(q.portal, r); });
+    return [...g.values()].map((r) => ({ ...r, value: Math.round(r.value) })).sort((a, b) => b.value - a.value);
+  },
+});
+
+dash.calc('messages', {
+  title: 'Failures in the portal\'s own words',
+  description: 'Failed invoices waiting now, grouped by the exact message the portal showed.',
+  inputs: ['open_queue'],
+  fn: (queue) => {
+    const g = new Map();
+    queue.filter((q) => q.state === 'Failed' && q.portal_message).forEach((q) => {
+      const k = q.portal + '|' + q.portal_message;
+      const r = g.get(k) || { message: q.portal_message, portal: q.portal, reason: q.reason, count: 0, value: 0 };
+      r.count += 1; r.value += +q.amount_usd || 0; g.set(k, r);
+    });
+    return [...g.values()].map((r) => ({ ...r, value: Math.round(r.value) })).sort((a, b) => b.count - a.count);
+  },
+});
+
+// Text drawings from one-row calcs
+function rowText(name, id, fmt) {
+  dash.draw(name, (el) => {
+    const s = dash.data(id);
+    const row = s.status === 'ok' && s.data && s.data[0];
+    el.textContent = row ? fmt(row) : '—';
+  });
+}
+function rowMoney(name, id, field) {
+  dash.draw(name, (el) => {
+    const s = dash.data(id);
+    const row = s.status === 'ok' && s.data && s.data[0];
+    el.replaceChildren();
+    if (!row) { el.textContent = '—'; return; }
+    const v = row[field];
+    const u = document.createElement('small');
+    if (v >= 1e6) { u.textContent = 'M'; el.append('$' + (v / 1e6).toFixed(1), u); }
+    else { u.textContent = 'K'; el.append('$' + Math.round(v / 1e3), u); }
+  });
+}
+const n = (v) => d3.format(',')(v);
+const pc = (v) => (v == null ? '—' : v.toFixed(1) + '%');
+rowText('mg-rate-all', 'mg', (r) => pc(r.rate_all));
+rowText('mg-verified', 'mg', (r) => n(r.verified));
+rowText('mg-portal', 'mg', (r) => n(r.portal_invoices));
+rowText('mg-month', 'mg', (r) => r.month_label);
+rowText('mg-month-b', 'mg', (r) => r.month_label);
+rowText('mg-month-year', 'mg', (r) => r.month_year);
+rowText('mg-rate-mvp', 'mg', (r) => pc(r.rate_mvp));
+rowText('mg-mvp-verified', 'mg', (r) => n(r.mvp_verified));
+rowText('mg-mvp-invoices', 'mg', (r) => n(r.mvp_invoices));
+rowText('mg-ftp', 'mg', (r) => pc(r.ftp));
+rowText('mg-days', 'mg', (r) => r.days.toFixed(1));
+rowMoney('mv-value', 'moved', 'moved_value');
+rowText('mv-count', 'moved', (r) => n(r.moved_count));
+rowMoney('q-value', 'queue', 'value_open');
+rowText('q-value-2', 'queue', (r) => window.iiMoney(r.value_open));
+rowText('q-open', 'queue', (r) => n(r.open));
+rowText('q-open-2', 'queue', (r) => n(r.open));
+rowMoney('q-od-value', 'queue', 'value_overdue');
+rowText('q-overdue', 'queue', (r) => n(r.overdue));
+rowText('ld-verified', 'lastday', (r) => n(r.verified));
+rowText('ld-failed', 'lastday', (r) => n(r.failed));
+rowText('ld-notatt', 'lastday', (r) => n(r.not_attempted));
+rowText('ld-day', 'lastday', (r) => r.day_label);
+rowText('ld-portal', 'lastday', (r) => n(r.portal_invoices));
+rowText('ld-run', 'lastday', (r) => r.run_time);
+rowText('ld-status', 'lastday', (r) => r.run_status);
+dash.draw('obligation', (el) => { el.textContent = String(OBLIGATION); });
+
+// Management / Operations switch: shows one view, keeps it in the page link, and prints both
+function iiShow(view) {
+  document.querySelectorAll('.ii-view').forEach((v) => { v.hidden = v.id !== view; });
+  document.querySelectorAll('.ii-views button').forEach((b) => b.setAttribute('aria-pressed', String(b.getAttribute('data-goto') === view)));
+  dash.setLink(view);
+}
+document.querySelectorAll('[data-goto]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    iiShow(btn.getAttribute('data-goto'));
+    if (!btn.closest('.ii-views')) { const t = document.getElementById('top'); if (t) t.scrollIntoView({ block: 'start' }); }
+  });
+});
+if (location.hash === '#operations' || location.hash === '#operating') iiShow('operations');
+let iiBeforePrint = null;
+window.addEventListener('beforeprint', () => {
+  if (iiBeforePrint === null) iiBeforePrint = [...document.querySelectorAll('.ii-view')].find((v) => !v.hidden)?.id || 'management';
+  document.querySelectorAll('.ii-view').forEach((v) => { v.hidden = false; });
+});
+window.addEventListener('afterprint', () => { if (iiBeforePrint) iiShow(iiBeforePrint); iiBeforePrint = null; });
+</script>
+
+<script>
+function iiState(el, s, what) {
+  el.replaceChildren();
+  const p = document.createElement('p');
+  p.className = 'ii-empty';
+  p.textContent = s.status === 'error' ? "Couldn't load " + what + '.' : s.status === 'ok' ? 'Nothing to show.' : '—';
+  el.append(p);
+}
+function iiMeasure(svg, cls, text) {
+  const t = svg.append('text').attr('class', cls).text(text);
+  const w = t.node().getComputedTextLength();
+  t.remove();
+  return w;
+}
+function iiTipAt(el, tip, W, cx, lines) {
+  tip.replaceChildren(...lines);
+  tip.classList.add('is-on');
+  const tw = tip.offsetWidth;
+  tip.style.left = Math.min(Math.max(cx < W / 2 ? cx + 14 : cx - tw - 14, 0), W - tw) + 'px';
+}
+function iiLine(strong, rest) {
+  const d = document.createElement('div');
+  const b = document.createElement('b');
+  b.textContent = strong;
+  const sp = document.createElement('span');
+  sp.textContent = rest;
+  d.append(b, sp);
+  return d;
+}
+
+// Management hero: automation rate by month, all portal customers and MVP customers
+dash.draw('mg-chart', (el) => {
+  const s = dash.data('monthly');
+  if (s.status !== 'ok' || !s.data.length) return iiState(el, s, 'the monthly figures');
+  el.replaceChildren();
+  const { TARGET, EASE } = window.II;
+  const rows = s.data.map((d) => ({
+    month: d.month, label: d.label,
+    portal: +d.portal_invoices, verified: +d.verified, all: 100 * (+d.verified) / (+d.portal_invoices),
+    mvpInv: +d.mvp_invoices, mvpVer: +d.mvp_verified, mvp: +d.mvp_invoices > 0 ? 100 * (+d.mvp_verified) / (+d.mvp_invoices) : null,
+  })).sort((a, b) => (a.month < b.month ? -1 : 1));
+  const mvpRows = rows.filter((r) => r.mvp != null);
+  const W = Math.max(el.clientWidth, 240), H = 226;
+  const last = rows[rows.length - 1], lastMvp = mvpRows[mvpRows.length - 1];
+  const svg = d3.select(el).append('svg').attr('width', W).attr('height', H).attr('role', 'img')
+    .attr('aria-label', 'Automation rate by month, ' + rows[0].label + ' to ' + last.label + '. All portal customers ' + last.all.toFixed(1) + '%' + (lastMvp ? ', MVP customers ' + lastMvp.mvp.toFixed(1) + '%' : '') + '. HighRadius promise ' + TARGET + '%.');
+  const y = d3.scaleLinear().domain([0, 100]);
+  const ticks = [0, 25, 50, 75, 100];
+  const ml = Math.ceil(d3.max(ticks, (t) => iiMeasure(svg, 'ii-hax', t + '%'))) + 10;
+  const mr = Math.ceil(Math.max(iiMeasure(svg, 'ii-hlbl', 'MVP ' + (lastMvp ? lastMvp.mvp.toFixed(1) : '0.0') + '%'), iiMeasure(svg, 'ii-hlbl', 'All ' + last.all.toFixed(1) + '%'))) + 14;
+  const mt = 10, mb = 26;
+  y.range([H - mb, mt]);
+  const x = d3.scalePoint().domain(rows.map((r) => r.month)).range([ml, W - mr]).padding(0.15);
+  const g = svg.append('g');
+  g.selectAll('line.gr').data(ticks).join('line')
+    .attr('x1', ml).attr('x2', W - mr).attr('y1', (t) => y(t)).attr('y2', (t) => y(t)).style('stroke', 'rgba(255,255,255,0.18)');
+  g.selectAll('text.yt').data(ticks).join('text').attr('class', 'ii-hax')
+    .attr('x', ml - 10).attr('y', (t) => y(t)).attr('dy', '0.32em').attr('text-anchor', 'end').text((t) => t + '%');
+  const step = W < 420 ? 3 : W < 600 ? 2 : 1;
+  g.selectAll('text.xt').data(rows.filter((r, i) => (rows.length - 1 - i) % step === 0)).join('text').attr('class', 'ii-hax')
+    .attr('x', (r) => x(r.month)).attr('y', H - 6).attr('text-anchor', 'middle').text((r) => r.label);
+  g.append('line').attr('x1', ml).attr('x2', W - mr).attr('y1', y(TARGET)).attr('y2', y(TARGET))
+    .style('stroke', 'rgba(255,255,255,0.7)').attr('stroke-width', 1.5).attr('stroke-dasharray', '4 5');
+  g.append('text').attr('class', 'ii-hax').attr('x', ml + 6).attr('y', y(TARGET) - 7).style('fill', '#fff').style('font-weight', 600)
+    .text('HighRadius promise ' + TARGET + '%');
+  const line = d3.line().x((r) => x(r.month));
+  const allPath = g.append('path').datum(rows).attr('d', line.y((r) => y(r.all)))
+    .style('fill', 'none').style('stroke', '#fff').attr('stroke-width', 2.5).attr('stroke-linejoin', 'round').attr('stroke-linecap', 'round');
+  const mvpPath = g.append('path').datum(mvpRows).attr('d', d3.line().x((r) => x(r.month)).y((r) => y(r.mvp)))
+    .style('fill', 'none').style('stroke', 'rgba(255,255,255,0.62)').attr('stroke-width', 2).attr('stroke-linejoin', 'round');
+  const mvpDots = g.selectAll('circle.mvp').data(mvpRows).join('circle').attr('cx', (r) => x(r.month)).attr('cy', (r) => y(r.mvp)).attr('r', 3.5)
+    .style('fill', 'rgba(255,255,255,0.62)');
+  const ends = g.append('g');
+  ends.append('circle').attr('cx', x(last.month)).attr('cy', y(last.all)).attr('r', 4.5).style('fill', '#fff');
+  ends.append('text').attr('class', 'ii-hlbl').attr('x', x(last.month) + 10).attr('y', y(last.all)).attr('dy', '0.32em').text('All ' + last.all.toFixed(1) + '%');
+  if (lastMvp) {
+    ends.append('text').attr('class', 'ii-hlbl').attr('x', x(lastMvp.month) + 10).attr('y', y(lastMvp.mvp)).attr('dy', '0.32em').style('fill', 'rgba(255,255,255,0.9)').text('MVP ' + lastMvp.mvp.toFixed(1) + '%');
+  }
+  if (window.iiPlayOnce('mg-chart')) {
+    [allPath, mvpPath].forEach((p, i) => {
+      const len = p.node().getTotalLength();
+      if (!len) return;
+      p.attr('stroke-dasharray', len + ' ' + len);
+      const a = p.node().animate([{ strokeDashoffset: len }, { strokeDashoffset: 0 }], { duration: 1000, delay: 150 + i * 250, easing: EASE, fill: 'backwards' });
+      a.onfinish = () => p.attr('stroke-dasharray', null);
+    });
+    [ends.node(), ...mvpDots.nodes()].forEach((nd) => nd.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 450, delay: 1000, easing: EASE, fill: 'backwards' }));
+  }
+  const cursor = g.append('line').attr('y1', mt).attr('y2', H - mb).style('stroke', 'rgba(255,255,255,0.5)').style('display', 'none');
+  const tip = document.createElement('div');
+  tip.className = 'ii-ctip';
+  el.append(tip);
+  svg.append('rect').attr('x', ml).attr('y', 0).attr('width', W - ml - mr).attr('height', H).style('fill', 'transparent')
+    .on('pointermove', (ev) => {
+      const [px] = d3.pointer(ev);
+      let best = rows[0];
+      rows.forEach((r) => { if (Math.abs(x(r.month) - px) < Math.abs(x(best.month) - px)) best = r; });
+      const cx = x(best.month);
+      cursor.style('display', null).attr('x1', cx).attr('x2', cx);
+      const lines = [iiLine(best.label, ''), iiLine(best.all.toFixed(1) + '%', '  all portal customers · ' + d3.format(',')(best.verified) + ' of ' + d3.format(',')(best.portal) + ' invoices verified')];
+      if (best.mvp != null) lines.push(iiLine(best.mvp.toFixed(1) + '%', '  MVP customers · ' + best.mvpVer + ' of ' + best.mvpInv + ' invoices verified'));
+      iiTipAt(el, tip, W, cx, lines);
+    })
+    .on('pointerleave', () => { cursor.style('display', 'none'); tip.classList.remove('is-on'); });
+});
+
+// Management: moved to same-day upload, dollars per week
+dash.draw('moved-chart', (el) => {
+  const s = dash.data('weekly');
+  if (s.status !== 'ok' || !s.data.length) return iiState(el, s, 'the weekly figures');
+  el.replaceChildren();
+  const rows = s.data.map((d) => ({ week: d.week_start, label: d.label, count: +d.moved_count, value: +d.moved_value }))
+    .sort((a, b) => (a.week < b.week ? -1 : 1));
+  // the chart fills its panel, so it ends level with the panel beside it
+  const W = Math.max(el.clientWidth, 240), H = Math.max(el.clientHeight, 240);
+  const c = dash.colors[0];
+  const svg = d3.select(el).append('svg').attr('width', W).attr('height', H).attr('role', 'img')
+    .attr('aria-label', 'Dollars moved to same-day upload per week, from the week of ' + rows[0].label + ' to the week of ' + rows[rows.length - 1].label + '. Last week ' + window.iiMoney(rows[rows.length - 1].value) + '.');
+  const y = d3.scaleLinear().domain([0, d3.max(rows, (r) => r.value) || 1]).nice();
+  const ticks = y.ticks(4);
+  const ml = Math.ceil(d3.max(ticks, (t) => iiMeasure(svg, 'ii-ax', window.iiMoney(t)))) + 10;
+  const mt = 24, mb = 26, mr = 4;
+  y.range([H - mb, mt]);
+  const x = d3.scaleBand().domain(rows.map((r) => r.week)).range([ml, W - mr]).paddingInner(0.3).paddingOuter(0.1);
+  const g = svg.append('g');
+  g.selectAll('line.gr').data(ticks).join('line')
+    .attr('x1', ml).attr('x2', W - mr).attr('y1', (t) => y(t)).attr('y2', (t) => y(t)).style('stroke', 'var(--cds-chart-grid)');
+  g.selectAll('text.yt').data(ticks).join('text').attr('class', 'ii-ax')
+    .attr('x', ml - 10).attr('y', (t) => y(t)).attr('dy', '0.32em').attr('text-anchor', 'end').text((t) => window.iiMoney(t));
+  const every = Math.max(1, Math.ceil(rows.length / Math.max(2, Math.floor((W - ml) / 56))));
+  g.selectAll('text.xt').data(rows.filter((r, i) => (rows.length - 1 - i) % every === 0)).join('text').attr('class', 'ii-ax')
+    .attr('x', (r) => x(r.week) + x.bandwidth() / 2).attr('y', H - 6).attr('text-anchor', 'middle').text((r) => r.label);
+  const bars = g.selectAll('rect.b').data(rows).join('rect').attr('x', (r) => x(r.week)).attr('width', x.bandwidth())
+    .attr('y', (r) => y(r.value)).attr('height', (r) => Math.max(2, y(0) - y(r.value))).attr('rx', Math.min(4, x.bandwidth() / 3))
+    .style('fill', c).style('transform-box', 'fill-box').style('transform-origin', '50% 100%');
+  const lr = rows[rows.length - 1];
+  g.append('text').attr('class', 'ii-axv').attr('x', x(lr.week) + x.bandwidth() / 2).attr('y', y(lr.value) - 8).attr('text-anchor', 'middle').text(window.iiMoney(lr.value));
+  if (window.iiPlayOnce('moved-chart')) {
+    bars.nodes().forEach((nd, i) => nd.animate([{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }], { duration: 560, delay: 80 + i * 30, easing: window.II.EASE, fill: 'backwards' }));
+  }
+  const tip = document.createElement('div');
+  tip.className = 'ii-tip';
+  el.append(tip);
+  g.selectAll('rect.hit').data(rows).join('rect').attr('x', (r) => x(r.week) - (x.step() - x.bandwidth()) / 2).attr('width', x.step())
+    .attr('y', 0).attr('height', H).style('fill', 'transparent')
+    .on('pointerenter', (ev, r) => {
+      const b = document.createElement('b');
+      b.textContent = 'Week of ' + r.label + ' · ' + window.iiMoney(r.value);
+      const sp = document.createElement('span');
+      sp.textContent = ' · ' + r.count + ' invoices';
+      tip.replaceChildren(b, sp);
+      tip.classList.add('is-on');
+      const tw = tip.offsetWidth;
+      tip.style.left = Math.max(0, Math.min(x(r.week) + x.bandwidth() / 2 - tw / 2, W - tw)) + 'px';
+      tip.style.top = Math.max(0, y(r.value) - 44) + 'px';
+    })
+    .on('pointerleave', () => tip.classList.remove('is-on'));
+});
+
+// Management: from portal invoice to verified upload, one bar per step, the drop written under it
+dash.draw('funnel', (el) => {
+  const s = dash.data('mg');
+  const r = s.status === 'ok' && s.data && s.data[0];
+  if (!r) return iiState(el, s, 'the monthly figures');
+  el.replaceChildren();
+  const c = dash.colors[0];
+  const n = d3.format(',');
+  const steps = [
+    { label: 'Invoices that need a portal upload', value: r.portal_invoices, fill: 'color-mix(in srgb, var(--color-fg) 16%, var(--color-panel))' },
+    { label: 'A bot tried to upload (HighRadius or ours)', value: r.tried, fill: 'color-mix(in srgb, ' + c + ' 45%, var(--color-panel))',
+      drop: { text: n(r.portal_invoices - r.tried) + ' no bot tried · they go to manual upload' } },
+    { label: 'The bot reported "uploaded"', value: r.said_uploaded, fill: 'color-mix(in srgb, ' + c + ' 75%, var(--color-panel))',
+      drop: { text: n(r.tried - r.said_uploaded) + ' failed · the portal or login said no' } },
+    { label: 'Invoices actually uploaded', value: r.verified, fill: c,
+      drop: { text: n(r.not_verified) + ' invoices (' + window.iiMoney(r.not_verified_value) + ') reported "uploaded" but are not in the portal', bad: true } },
+  ];
+  const tip = document.createElement('div');
+  tip.className = 'ii-tip';
+  const fills = [];
+  steps.forEach((st) => {
+    if (st.drop) {
+      const d = document.createElement('div');
+      d.className = 'ii-fdrop' + (st.drop.bad ? ' bad' : '');
+      const sp = document.createElement('span');
+      sp.textContent = '− ' + st.drop.text;
+      d.append(sp);
+      el.append(d);
+    }
+    const row = document.createElement('div');
+    row.className = 'ii-fst';
+    const l = document.createElement('span');
+    l.className = 'ii-fl';
+    l.textContent = st.label;
+    const t = document.createElement('span');
+    t.className = 'ii-ft';
+    const f = document.createElement('i');
+    f.style.width = Math.max(0.4, 100 * st.value / r.portal_invoices) + '%';
+    f.style.background = st.fill;
+    t.append(f);
+    fills.push(f);
+    const v = document.createElement('span');
+    v.className = 'ii-fn';
+    v.textContent = n(st.value);
+    row.append(l, t, v);
+    row.addEventListener('pointerenter', () => {
+      const b = document.createElement('b');
+      b.textContent = n(st.value) + ' invoices';
+      const sp = document.createElement('span');
+      sp.textContent = ' · ' + (100 * st.value / r.portal_invoices).toFixed(1) + '% of invoices that need a portal upload';
+      tip.replaceChildren(b, sp);
+      tip.classList.add('is-on');
+      const tw = tip.offsetWidth;
+      tip.style.left = Math.max(0, Math.min(row.offsetLeft + t.offsetLeft, el.clientWidth - tw)) + 'px';
+      tip.style.top = (row.offsetTop - tip.offsetHeight - 2) + 'px';
+    });
+    row.addEventListener('pointerleave', () => tip.classList.remove('is-on'));
+    el.append(row);
+  });
+  el.append(tip);
+  if (window.iiPlayOnce('funnel')) {
+    fills.forEach((nd, i) => nd.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }],
+      { duration: 600, delay: 100 + i * 70, easing: window.II.EASE, fill: 'backwards' }));
+  }
+});
+
+// Operations hero: every invoice that needs a portal upload, per working day, verified, failed or not attempted
+dash.draw('daily-chart', (el) => {
+  const s = dash.data('daily');
+  if (s.status !== 'ok' || !s.data.length) return iiState(el, s, 'the daily figures');
+  el.replaceChildren();
+  const rows = s.data
+    .map((d) => ({ date: d.date, label: d.label, day: d.weekday + ' ' + d.label, verified: +d.verified, failed: +d.failed, notAtt: +d.not_attempted, portal: +d.portal_invoices }))
+    .sort((a, b) => (a.date < b.date ? -1 : 1));
+  const W = Math.max(el.clientWidth, 240), H = 226;
+  const svg = d3.select(el).append('svg').attr('width', W).attr('height', H).attr('role', 'img')
+    .attr('aria-label', 'Invoices that need a portal upload, per working day, from ' + rows[0].label + ' to ' + rows[rows.length - 1].label + ', split into verified, failed and not attempted');
+  const y = d3.scaleLinear().domain([0, d3.max(rows, (r) => r.portal)]).nice();
+  const ticks = y.ticks(4);
+  const ml = Math.ceil(d3.max(ticks, (t) => iiMeasure(svg, 'ii-hax', String(t)))) + 10;
+  const mt = 8, mb = 26, mr = 4;
+  y.range([H - mb, mt]);
+  const x = d3.scaleBand().domain(rows.map((r) => r.date)).range([ml, W - mr]).paddingInner(0.28).paddingOuter(0.1);
+  const g = svg.append('g');
+  g.selectAll('line.gr').data(ticks).join('line')
+    .attr('x1', ml).attr('x2', W - mr).attr('y1', (t) => y(t)).attr('y2', (t) => y(t)).style('stroke', 'rgba(255,255,255,0.18)');
+  g.selectAll('text.yt').data(ticks).join('text').attr('class', 'ii-hax')
+    .attr('x', ml - 10).attr('y', (t) => y(t)).attr('dy', '0.32em').attr('text-anchor', 'end').text((t) => t);
+  const every = Math.max(1, Math.ceil(rows.length / Math.max(2, Math.floor((W - ml) / 64))));
+  g.selectAll('text.xt').data(rows.filter((r, i) => (rows.length - 1 - i) % every === 0)).join('text').attr('class', 'ii-hax')
+    .attr('x', (r) => x(r.date) + x.bandwidth() / 2).attr('y', H - 6).attr('text-anchor', 'middle').text((r) => r.label);
+  const rr = Math.min(3, x.bandwidth() / 3);
+  const cols = g.selectAll('g.day').data(rows).join('g');
+  // stacked from the baseline: verified, then failed, then not attempted, with a 2px gap between parts
+  const seg = (lo, hi, fill) => cols.append('rect').attr('x', (r) => x(r.date)).attr('width', x.bandwidth())
+    .attr('y', (r) => y(hi(r))).attr('height', (r) => Math.max(0, y(lo(r)) - y(hi(r)) - 2)).attr('rx', rr).style('fill', fill);
+  seg((r) => r.verified + r.failed, (r) => r.portal, 'rgba(255,255,255,0.25)');
+  seg((r) => r.verified, (r) => r.verified + r.failed, 'rgba(255,255,255,0.6)');
+  cols.append('rect').attr('x', (r) => x(r.date)).attr('width', x.bandwidth())
+    .attr('y', (r) => y(r.verified)).attr('height', (r) => y(0) - y(r.verified)).attr('rx', rr).style('fill', '#fff');
+  if (window.iiPlayOnce('daily-chart')) {
+    cols.nodes().forEach((nd, i) => nd.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }],
+      { duration: 420, delay: i * 22, easing: window.II.EASE, fill: 'backwards' }));
+  }
+  const tip = document.createElement('div');
+  tip.className = 'ii-ctip';
+  el.append(tip);
+  cols.append('rect').attr('x', (r) => x(r.date) - (x.step() - x.bandwidth()) / 2).attr('width', x.step())
+    .attr('y', 0).attr('height', H).style('fill', 'transparent')
+    .on('pointerenter', (ev, r) => {
+      iiTipAt(el, tip, W, x(r.date) + x.bandwidth() / 2, [
+        iiLine(r.day, '  ' + r.portal + ' invoices'),
+        iiLine(String(r.verified), ' verified uploads'),
+        iiLine(String(r.failed), ' failed'),
+        iiLine(String(r.notAtt), ' not attempted'),
+      ]);
+    })
+    .on('pointerleave', () => tip.classList.remove('is-on'));
+});
+
+// Operations: waiting money by age, the over-10-days zone shaded and labelled on its own side
+dash.draw('ages', (el) => {
+  const s = dash.data('ages');
+  const k = dash.data('queue');
+  if (s.status !== 'ok' || !s.data.length) return iiState(el, s, 'the waiting invoices');
+  el.replaceChildren();
+  const rows = s.data;
+  const krow = k.status === 'ok' && k.data && k.data[0];
+  const c = dash.colors[0];
+  const fills = ['color-mix(in srgb, var(--color-fg) 14%, var(--color-panel))',
+    'color-mix(in srgb, ' + c + ' 55%, var(--color-panel))',
+    'color-mix(in srgb, ' + c + ' 80%, var(--color-panel))', c];
+  const W = Math.max(el.clientWidth, 260), H = 320;
+  const mt = 64, mb = 56;
+  const svg = d3.select(el).append('svg').attr('width', W).attr('height', H).attr('role', 'img')
+    .attr('aria-label', 'Money waiting by age: ' + rows.map((r) => r.bucket + ' ' + window.iiMoney(r.value) + ', ' + r.count + ' invoices').join('; '));
+  const x = d3.scaleBand().domain(rows.map((r) => r.bucket)).range([0, W]).paddingInner(0.22).paddingOuter(0.04);
+  const y = d3.scaleLinear().domain([0, d3.max(rows, (r) => r.value) || 1]).range([H - mb, mt + 30]);
+  const g = svg.append('g');
+  const z0 = x(rows[1] ? rows[1].bucket : rows[0].bucket) - x.step() * x.paddingInner() / 2;
+  g.append('rect').attr('x', z0).attr('y', 0).attr('width', W - z0).attr('height', H - mb + 1).attr('rx', 14)
+    .style('fill', 'color-mix(in srgb, ' + c + ' 7%, transparent)');
+  g.append('line').attr('x1', z0).attr('x2', z0).attr('y1', 0).attr('y2', H - mb)
+    .style('stroke', 'var(--cds-chart-reference)').attr('stroke-dasharray', '4 4');
+  const zc = (z0 + W) / 2;
+  g.append('text').attr('class', 'ii-alz').attr('x', zc).attr('y', 26).attr('text-anchor', 'middle').text('Over ' + window.II.OBLIGATION + ' days');
+  if (krow) {
+    g.append('text').attr('class', 'ii-alzs').attr('x', zc).attr('y', 46).attr('text-anchor', 'middle')
+      .text(window.iiMoney(krow.value_overdue) + ' · ' + d3.format(',')(krow.overdue) + ' invoices');
+  }
+  g.append('text').attr('class', 'ii-alz').attr('x', z0 / 2).attr('y', 26).attr('text-anchor', 'middle').style('font-weight', 500).style('fill', 'var(--cds-text-secondary)').text('Within ' + window.II.OBLIGATION + ' days');
+  g.append('line').attr('x1', 0).attr('x2', W).attr('y1', H - mb).attr('y2', H - mb).style('stroke', 'var(--color-border-line)');
+  const col = g.selectAll('g.age').data(rows).join('g');
+  const bars = col.append('rect').attr('x', (r) => x(r.bucket)).attr('width', x.bandwidth())
+    .attr('y', (r) => y(r.value)).attr('height', (r) => Math.max(2, y(0) - y(r.value))).attr('rx', 8)
+    .style('fill', (r, i) => fills[i] || c).style('transform-box', 'fill-box').style('transform-origin', '50% 100%');
+  col.append('text').attr('class', 'ii-alv').attr('x', (r) => x(r.bucket) + x.bandwidth() / 2).attr('y', (r) => y(r.value) - 10)
+    .attr('text-anchor', 'middle').text((r) => window.iiMoney(r.value));
+  col.append('text').attr('class', 'ii-alx').attr('x', (r) => x(r.bucket) + x.bandwidth() / 2).attr('y', H - mb + 24)
+    .attr('text-anchor', 'middle').text((r) => r.bucket);
+  col.append('text').attr('class', 'ii-alc').attr('x', (r) => x(r.bucket) + x.bandwidth() / 2).attr('y', H - mb + 46)
+    .attr('text-anchor', 'middle').text((r) => d3.format(',')(r.count) + ' invoices');
+  if (window.iiPlayOnce('ages')) {
+    bars.nodes().forEach((nd, i) => nd.animate([{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }],
+      { duration: 640, delay: 120 + i * 60, easing: window.II.EASE, fill: 'backwards' }));
+  }
+  const total = d3.sum(rows, (r) => r.value) || 1;
+  const tip = document.createElement('div');
+  tip.className = 'ii-tip';
+  el.append(tip);
+  col.append('rect').attr('x', (r) => x(r.bucket)).attr('width', x.bandwidth()).attr('y', mt).attr('height', H - mb - mt).style('fill', 'transparent')
+    .on('pointerenter', (ev, r) => {
+      const b = document.createElement('b');
+      b.textContent = d3.format('$,')(r.value);
+      const sp = document.createElement('span');
+      sp.textContent = ' · ' + Math.round(100 * r.value / total) + '% of the money · ' + d3.format(',')(r.count) + ' invoices';
+      tip.replaceChildren(b, sp);
+      tip.classList.add('is-on');
+      const tw = tip.offsetWidth;
+      tip.style.left = Math.max(0, Math.min(x(r.bucket) + x.bandwidth() / 2 - tw / 2, W - tw)) + 'px';
+      tip.style.top = Math.max(0, y(r.value) - 72) + 'px';
+    })
+    .on('pointerleave', () => tip.classList.remove('is-on'));
+});
+
+// Operations: bar lists (reasons grouped by state; portals)
+function iiBarRow(el, tip, r, label, max, total, fill) {
+  const row = document.createElement('div');
+  row.className = 'ii-bar';
+  const l = document.createElement('span');
+  l.textContent = label;
+  const t = document.createElement('span');
+  t.className = 'ii-bt';
+  const f = document.createElement('i');
+  f.style.width = (100 * r.value / max) + '%';
+  f.style.background = fill;
+  t.append(f);
+  const v = document.createElement('span');
+  v.className = 'ii-bv';
+  const sm = document.createElement('small');
+  sm.textContent = d3.format(',')(r.count);
+  v.append(window.iiMoney(r.value), sm);
+  row.append(l, t, v);
+  row.addEventListener('pointerenter', () => {
+    const b = document.createElement('b');
+    b.textContent = d3.format('$,')(r.value);
+    const sp = document.createElement('span');
+    sp.textContent = ' · ' + Math.round(100 * r.value / total) + '% of the waiting money · ' + d3.format(',')(r.count) + ' invoices';
+    tip.replaceChildren(b, sp);
+    tip.classList.add('is-on');
+    const tw = tip.offsetWidth;
+    tip.style.left = Math.max(0, Math.min(row.offsetLeft + t.offsetLeft, el.clientWidth - tw)) + 'px';
+    tip.style.top = (row.offsetTop - tip.offsetHeight - 4) + 'px';
+  });
+  row.addEventListener('pointerleave', () => tip.classList.remove('is-on'));
+  el.append(row);
+  return f;
+}
+dash.draw('reasons', (el) => {
+  const s = dash.data('reasons');
+  if (s.status !== 'ok' || !s.data.length) return iiState(el, s, 'the reasons');
+  el.replaceChildren();
+  const rows = s.data;
+  const max = d3.max(rows, (r) => r.value) || 1;
+  const total = d3.sum(rows, (r) => r.value) || 1;
+  const tip = document.createElement('div');
+  tip.className = 'ii-tip';
+  const groups = [
+    { state: 'Failed', head: 'A bot tried; the portal or login said no', fill: dash.colors[0] },
+    { state: 'Not attempted', head: 'No bot tried', fill: 'color-mix(in srgb, var(--color-fg) 32%, var(--color-panel))' },
+  ];
+  const fills = [];
+  groups.forEach((gr) => {
+    const gRows = rows.filter((r) => r.state === gr.state);
+    if (!gRows.length) return;
+    const h = document.createElement('div');
+    h.className = 'ii-grp';
+    const t = document.createElement('span');
+    t.textContent = window.iiMoney(d3.sum(gRows, (r) => r.value)) + ' · ' + d3.format(',')(d3.sum(gRows, (r) => r.count));
+    h.append(gr.head, t);
+    el.append(h);
+    gRows.forEach((r) => fills.push(iiBarRow(el, tip, r, r.reason, max, total, gr.fill)));
+  });
+  el.append(tip);
+  if (window.iiPlayOnce('reasons')) {
+    fills.forEach((nd, i) => nd.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: 600, delay: 100 + i * 45, easing: window.II.EASE, fill: 'backwards' }));
+  }
+});
+dash.draw('portals', (el) => {
+  const s = dash.data('portals');
+  if (s.status !== 'ok' || !s.data.length) return iiState(el, s, 'the portals');
+  el.replaceChildren();
+  const rows = s.data;
+  const max = d3.max(rows, (r) => r.value) || 1;
+  const total = d3.sum(rows, (r) => r.value) || 1;
+  const tip = document.createElement('div');
+  tip.className = 'ii-tip';
+  const fills = rows.map((r) => iiBarRow(el, tip, r, r.portal, max, total, dash.colors[0]));
+  el.append(tip);
+  if (window.iiPlayOnce('portals')) {
+    fills.forEach((nd, i) => nd.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: 600, delay: 100 + i * 45, easing: window.II.EASE, fill: 'backwards' }));
+  }
+});
+
+// Operations: oldest waiting
+dash.draw('oldest', (tbody) => {
+  const s = dash.data('open_queue');
+  tbody.replaceChildren();
+  if (s.status !== 'ok') {
+    if (s.status === 'error') {
+      const tr = document.createElement('tr');
+      const td = document.createElement('td');
+      td.colSpan = 6;
+      td.className = 'm';
+      td.textContent = "Couldn't load the waiting invoices.";
+      tr.append(td);
+      tbody.append(tr);
+    }
+    return;
+  }
+  const money = d3.format('$,.2f');
+  // sorted by the column the reader picked (Days, longest first, to start); a second click flips the order
+  const sort = window.iiSort || (window.iiSort = { key: 'days_waiting', dir: -1 });
+  const other = { days_waiting: 'amount_usd', amount_usd: 'days_waiting' };
+  const buttons = tbody.closest('table').querySelectorAll('button[data-sort]');
+  buttons.forEach((b) => {
+    b.onclick = () => {
+      const k = b.getAttribute('data-sort');
+      if (sort.key === k) sort.dir = -sort.dir; else { sort.key = k; sort.dir = -1; }
+      render();
+    };
+  });
+  const render = () => {
+    buttons.forEach((b) => {
+      const on = b.getAttribute('data-sort') === sort.key;
+      b.classList.toggle('is-desc', on && sort.dir < 0);
+      b.classList.toggle('is-asc', on && sort.dir > 0);
+      b.closest('th').setAttribute('aria-sort', on ? (sort.dir < 0 ? 'descending' : 'ascending') : 'none');
+    });
+    tbody.replaceChildren();
+    const rows = s.data.slice()
+      .sort((a, b) => sort.dir * (+a[sort.key] - +b[sort.key]) || (+b[other[sort.key]] - +a[other[sort.key]]))
+      .slice(0, 10);
+    rows.forEach((r) => {
+    const tr = document.createElement('tr');
+    const cell = (text, cls) => { const td = document.createElement('td'); if (cls) td.className = cls; td.textContent = text; tr.append(td); return td; };
+    cell(r.invoice, 'm');
+    cell(r.customer, 'strong');
+    cell(money(+r.amount_usd), 'r strong');
+    cell(String(r.days_waiting), 'r');
+    const td = cell('');
+    const b = document.createElement('span');
+    b.className = 'ii-badge';
+    if (r.state === 'Failed') { b.style.background = 'color-mix(in srgb, ' + dash.colors[0] + ' 16%, transparent)'; b.style.color = 'var(--color-fg)'; }
+    b.textContent = r.state;
+    td.append(b);
+    cell(r.reason);
+    tbody.append(tr);
+    });
+  };
+  render();
+});
+
+// Operations: failures in the portal's own words, most frequent first
+dash.draw('messages', (el) => {
+  const s = dash.data('messages');
+  if (s.status !== 'ok' || !s.data.length) return iiState(el, s, 'the portal messages');
+  el.replaceChildren();
+  s.data.slice(0, 7).forEach((r) => {
+    const item = document.createElement('div');
+    item.className = 'ii-msg';
+    const q = document.createElement('p');
+    q.className = 'ii-mq';
+    q.textContent = '“' + r.message + '”';
+    const meta = document.createElement('div');
+    meta.className = 'ii-mm';
+    const left = document.createElement('span');
+    left.textContent = r.portal + ' · ' + r.reason;
+    const right = document.createElement('span');
+    const b = document.createElement('b');
+    b.textContent = d3.format(',')(r.count) + ' invoices';
+    right.append(b, ' · ' + window.iiMoney(r.value));
+    meta.append(left, right);
+    item.append(q, meta);
+    el.append(item);
+  });
+});
+</script>
+</body>
+</html>
