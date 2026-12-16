@@ -202,6 +202,12 @@ body > .ii { max-width: 1240px; margin: 0 auto; }
 .ii-sort.is-asc::after { content: "\2191"; opacity: 1; }
 .ii-sort:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 2px; }
 @media (hover: hover) and (pointer: fine) { .ii-sort:hover { color: var(--color-fg); } }
+.ii-alert { border: 0; font: inherit; font-weight: 700; color: #C8412F; background: #fff; padding: 0 7px; border-radius: 999px; cursor: pointer; line-height: 18px; }
+.ii-alert:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.ii-filter { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 10px 0 2px; padding: 8px 12px; border-radius: 10px; font-size: 13px; font-weight: 600;
+  background: color-mix(in srgb, var(--color-bad) 10%, transparent); color: var(--color-bad); }
+.ii-filter button { border: 0; background: none; font: inherit; color: var(--color-fg); text-decoration: underline; cursor: pointer; padding: 0; }
+.ii-filter[hidden] { display: none; }
 .ii-badge { display: inline-flex; font-size: 11.5px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: color-mix(in srgb, var(--color-fg) 7%, transparent); color: var(--color-fg-muted); }
 .ii-msgpanel { padding: 8px 24px; }
 .ii-msgs { position: relative; min-height: 200px; }
@@ -376,7 +382,7 @@ body > .ii { max-width: 1240px; margin: 0 auto; }
       </div>
       <div class="ii-glass" id="op-chart-card">
         <h2>Invoices that need a portal upload, by day</h2>
-        <p class="ii-gsub">Last run <span data-draw="ld-run" data-source="lastday" data-field="run_time" data-row="0">—</span> · <span data-draw="ld-status" data-source="lastday" data-field="run_status" data-row="0">—</span></p>
+        <p class="ii-gsub">Last run <span data-draw="ld-run" data-source="lastday" data-field="run_time" data-row="0">—</span> · <span data-draw="ld-status" data-source="lastday" data-field="run_status" data-row="0">—</span> · Wrong-document uploads: <span data-draw="ld-wrong" data-source="lastday" data-field="wrong_document" data-row="0">—</span></p>
         <div class="ii-hchart" data-draw="daily-chart" data-source="daily"></div>
         <div class="ii-hkey" aria-hidden="true"><span><i></i>Verified upload</span><span><i class="mid"></i>Failed</span><span><i class="dim"></i>Not attempted</span></div>
       </div>
@@ -408,6 +414,7 @@ body > .ii { max-width: 1240px; margin: 0 auto; }
       <section class="ii-sec" id="oldest" aria-labelledby="oldestH">
         <div class="ii-sechead"><h2 id="oldestH">Top 10 waiting invoices</h2></div>
         <div class="ii-panel ii-tpanel" id="oldest-panel" data-embeddable>
+          <div class="ii-filter" id="oldest-filter" hidden><span>Showing wrong-document uploads only</span><button type="button" id="oldest-clear">Show all</button></div>
           <div class="ii-tablewrap">
             <table class="ii-table" id="table-oldest" data-source="open_queue" data-row-key="invoice">
               <thead>
@@ -444,6 +451,7 @@ body > .ii { max-width: 1240px; margin: 0 auto; }
       <dt>Automation rate</dt><dd>The share of invoices that need a portal upload that a bot uploaded and we verified in the portal, whichever bot did it: HighRadius or ours. Shown for all portal customers and for MVP customers, so a good MVP rate cannot hide how much is still done by hand.</dd>
       <dt>First-time pass</dt><dd>The share of the invoices a bot tried that were verified on the first try, with no human touch. A retry after a fix does not count.</dd>
       <dt>Moved to same-day upload</dt><dd>Invoices that used to wait for a manual upload and are now verified in the portal on the day they are issued.</dd>
+      <dt>Wrong-document upload</dt><dd>An upload where the portal holds a different customer, PO, amount or invoice number than the invoice we issued. HireRight treats it as a data breach.</dd>
       <dt>HighRadius promise</dt><dd>HighRadius was expected to upload about 30% of the invoices that need a portal upload.</dd>
     </dl>
   </details>
@@ -519,6 +527,7 @@ dash.calc('lastday', {
     return [{
       day_label: last.weekday + ' ' + last.label,
       portal_invoices: +last.portal_invoices, verified: +last.verified, failed: +last.failed, not_attempted: +last.not_attempted,
+      wrong_document: +last.wrong_document || 0,
       run_time: last.weekday + ' ' + last.label + ', ' + last.run_time, run_status: last.run_status,
     }];
   },
@@ -627,6 +636,26 @@ rowText('ld-day', 'lastday', (r) => r.day_label);
 rowText('ld-portal', 'lastday', (r) => n(r.portal_invoices));
 rowText('ld-run', 'lastday', (r) => r.run_time);
 rowText('ld-status', 'lastday', (r) => r.run_status);
+// Wrong-document uploads: a quiet count; above zero it becomes a link that filters the waiting table to those invoices
+dash.draw('ld-wrong', (el) => {
+  const s = dash.data('lastday');
+  const row = s.status === 'ok' && s.data && s.data[0];
+  el.replaceChildren();
+  if (!row) { el.textContent = '—'; return; }
+  if (!row.wrong_document) { el.textContent = '0'; return; }
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'ii-alert';
+  b.textContent = n(row.wrong_document);
+  b.setAttribute('aria-label', n(row.wrong_document) + ' wrong-document uploads: show them in the waiting table');
+  b.onclick = () => {
+    window.iiTableFilter = 'wrong';
+    if (window.iiRenderOldest) window.iiRenderOldest();
+    const t = document.getElementById('oldest');
+    if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+  el.append(b);
+});
 dash.draw('obligation', (el) => { el.textContent = String(OBLIGATION); });
 
 // Management / Operations switch: shows one view, keeps it in the page link, and prints both
@@ -1101,6 +1130,8 @@ dash.draw('oldest', (tbody) => {
       render();
     };
   });
+  const clear = document.getElementById('oldest-clear');
+  if (clear) clear.onclick = () => { window.iiTableFilter = null; render(); };
   const render = () => {
     buttons.forEach((b) => {
       const on = b.getAttribute('data-sort') === sort.key;
@@ -1109,7 +1140,10 @@ dash.draw('oldest', (tbody) => {
       b.closest('th').setAttribute('aria-sort', on ? (sort.dir < 0 ? 'descending' : 'ascending') : 'none');
     });
     tbody.replaceChildren();
-    const rows = s.data.slice()
+    const wrongOnly = window.iiTableFilter === 'wrong';
+    const bar = document.getElementById('oldest-filter');
+    if (bar) bar.hidden = !wrongOnly;
+    const rows = s.data.filter((q) => !wrongOnly || q.reason === 'Wrong document').slice()
       .sort((a, b) => sort.dir * (+a[sort.key] - +b[sort.key]) || (+b[other[sort.key]] - +a[other[sort.key]]))
       .slice(0, 10);
     rows.forEach((r) => {
@@ -1129,6 +1163,7 @@ dash.draw('oldest', (tbody) => {
     tbody.append(tr);
     });
   };
+  window.iiRenderOldest = render;
   render();
 });
 
