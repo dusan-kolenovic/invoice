@@ -8,7 +8,7 @@ INV-26110035,Halvorsen Freight,Ariba,2026-12-01,13,3739.63,Not attempted,Custome
 INV-26110042,Halvorsen Freight,Ariba,2026-11-15,29,16429.78,Not attempted,Stopped by the check,
 INV-26110049,Corrin Energy,Coupa,2026-12-07,7,4028.10,Failed,Invoice data rejected,Tax amount is required for this ship-to address.
 INV-26110056,Westbrook Utilities,Other,2026-12-10,4,2121.75,Not attempted,Customer not set up,
-INV-26110063,Ironvale Logistics,Coupa,2026-12-05,9,3287.90,Failed,Login failed,Two-step verification required. Enter the code sent to your device.
+INV-26110063,Ironvale Logistics,Coupa,2026-12-05,9,3287.90,Failed,Timed out,
 INV-26110070,Tessaly Pharma,Ariba,2026-12-03,11,4468.25,Failed,PO not accepted,PO number not found.
 INV-26110077,Tessaly Pharma,Ariba,2026-11-27,17,11895.44,Failed,Invoice data rejected,Invoice date cannot be earlier than the purchase order date.
 INV-26110084,Vantor Media,Coupa,2026-11-26,18,6006.03,Failed,Login failed,Two-step verification required. Enter the code sent to your device.
@@ -36,10 +36,10 @@ INV-26110231,Lumenfield Bank,Coupa,2026-12-07,7,3985.49,Not attempted,Customer n
 INV-26110238,Corrin Energy,Coupa,2026-12-11,3,25495.53,Not attempted,Data missing,
 INV-26110245,Selwick Foods,Coupa,2026-11-20,24,11608.68,Failed,PO not accepted,Purchase order is closed and cannot be invoiced.
 INV-26110252,Vantor Media,Coupa,2026-11-09,35,7882.16,Failed,Invoice data rejected,Tax amount is required for this ship-to address.
-INV-26110259,Vantor Media,Coupa,2026-12-03,11,9582.62,Failed,Login failed,Two-step verification required. Enter the code sent to your device.
+INV-26110259,Vantor Media,Coupa,2026-12-03,11,9582.62,Failed,Timed out,
 INV-26110266,Norrland Steel,Coupa,2026-12-03,11,3961.96,Not attempted,Customer not set up,
 INV-26110273,Pellucid Software,Ariba,2026-12-09,5,3478.98,Not attempted,Customer not set up,
-INV-26110280,Cobalt Ridge Mining,Ariba,2026-11-16,28,13487.14,Failed,PO not accepted,PO number not found.
+INV-26110280,Cobalt Ridge Mining,Ariba,2026-11-16,28,13487.14,Failed,"Reported, not found on the portal",
 INV-26110287,Corrin Energy,Coupa,2026-11-09,35,6350.68,Not attempted,Customer not set up,
 INV-26110294,Quillon Telecom,Ariba,2026-12-05,9,11489.03,Not attempted,Customer not set up,
 INV-26110301,Thornbury Pharmacy,Other,2026-11-28,16,6895.05,Not attempted,Customer not set up,
@@ -83,7 +83,7 @@ INV-26110560,Brightwater Labs,Ariba,2026-12-10,4,4469.62,Not attempted,Customer 
 INV-26110567,Ravenhurst Insurance,Ariba,2026-12-12,2,3348.70,Failed,PO not accepted,Invoice amount exceeds the amount remaining on the order.
 INV-26110574,Kestrel Biotech,Ariba,2026-12-02,12,3307.23,Failed,PO not accepted,PO number not found.
 INV-26110581,Quillon Telecom,Ariba,2026-12-10,4,8385.88,Not attempted,Customer not set up,
-INV-26110588,Galloway Chemicals,Coupa,2026-12-03,11,6252.26,Failed,Login failed,Two-step verification required. Enter the code sent to your device.
+INV-26110588,Galloway Chemicals,Coupa,2026-12-03,11,6252.26,Failed,Timed out,
 INV-26110595,Norrland Steel,Coupa,2026-12-01,13,4037.97,Failed,Login failed,Two-step verification required. Enter the code sent to your device.
 INV-26110602,Ravenhurst Insurance,Ariba,2026-12-02,12,6829.35,Not attempted,Customer not set up,
 INV-26110609,Lumenfield Bank,Coupa,2026-11-29,15,8418.75,Failed,Invoice data rejected,Tax amount is required for this ship-to address.
@@ -107,7 +107,7 @@ INV-26110728,Ironvale Logistics,Coupa,2026-12-10,4,964.33,Failed,Invoice data re
 INV-26110735,Cobalt Ridge Mining,Ariba,2026-11-19,25,29985.69,Failed,PO not accepted,Invoice amount exceeds the amount remaining on the order.
 INV-26110742,Quillon Telecom,Ariba,2026-11-17,27,1988.15,Not attempted,Customer not set up,
 INV-26110749,Fernhill Beverages,Tungsten,2026-12-07,7,17413.34,Not attempted,Customer not set up,
-INV-26110756,Norrland Steel,Coupa,2026-12-12,2,483.49,Failed,PO not accepted,Purchase order is closed and cannot be invoiced.
+INV-26110756,Norrland Steel,Coupa,2026-12-12,2,483.49,Failed,"Reported, not found on the portal",
 INV-26110763,Norrland Steel,Coupa,2026-12-09,5,27111.27,Not attempted,Customer not set up,
 INV-26110770,Selwick Foods,Coupa,2026-12-12,2,8046.08,Not attempted,Customer not set up,
 INV-26110777,Westbrook Utilities,Other,2026-12-07,7,1951.83,Not attempted,Customer not set up,
@@ -130,7 +130,7 @@ INV-26110889,Maplecrest Health,Ariba,2026-12-06,8,27220.64,Failed,PO not accepte
 INV-26110896,Brightwater Labs,Ariba,2026-11-21,23,4618.47,Not attempted,Customer not set up,
 INV-26110903,Lumenfield Bank,Coupa,2026-12-06,8,7608.39,Not attempted,Customer not set up,
 INV-26110910,Duarte Systems,Tungsten,2026-11-23,21,3465.95,Not attempted,Customer not set up,
-INV-26110917,Ironvale Logistics,Coupa,2026-11-29,15,6380.31,Failed,Login failed,Two-step verification required. Enter the code sent to your device.
+INV-26110917,Ironvale Logistics,Coupa,2026-11-29,15,6380.31,Failed,Timed out,
 INV-26110924,Norrland Steel,Coupa,2026-11-25,19,6443.67,Failed,Invoice data rejected,Tax amount is required for this ship-to address.
 INV-26110931,Westbrook Utilities,Other,2026-12-08,6,6150.02,Not attempted,Customer not set up,
 INV-26110938,Halvorsen Freight,Ariba,2026-12-10,4,1053.22,Failed,PO not accepted,Invoice amount exceeds the amount remaining on the order.
@@ -153,7 +153,7 @@ INV-26111050,Vantor Media,Coupa,2026-12-01,13,4164.85,Failed,Login failed,Two-st
 INV-26111057,Ostrava Motors,Other,2026-11-05,39,3466.58,Not attempted,Customer not set up,
 INV-26111064,Corrin Energy,Coupa,2026-12-12,2,4817.57,Not attempted,Customer not set up,
 INV-26111071,Halvorsen Freight,Ariba,2026-12-10,4,2238.93,Failed,Screen changed,This page has changed. Refresh the page and try again.
-INV-26111078,Tessaly Pharma,Ariba,2026-11-07,37,2145.83,Failed,Login failed,Your password has expired. Please change your password to continue.
+INV-26111078,Tessaly Pharma,Ariba,2026-11-07,37,2145.83,Failed,Timed out,
 INV-26111085,Lumenfield Bank,Coupa,2026-12-01,13,7764.51,Failed,PO not accepted,Purchase order is closed and cannot be invoiced.
 INV-26111092,Maplecrest Health,Ariba,2026-12-09,5,8661.18,Not attempted,Customer not set up,
 INV-26111099,Pellucid Software,Ariba,2026-12-08,6,9071.15,Failed,Invoice data rejected,Invoice date cannot be earlier than the purchase order date.
@@ -183,8 +183,8 @@ INV-26111260,Brightwater Labs,Ariba,2026-12-07,7,1931.32,Failed,PO not accepted,
 INV-26111267,Quillon Telecom,Ariba,2026-12-13,1,15223.46,Failed,PO not accepted,PO number not found.
 INV-26111274,Duarte Systems,Tungsten,2026-12-04,10,7455.47,Not attempted,Customer not set up,
 INV-26111281,Maplecrest Health,Ariba,2026-12-08,6,14257.30,Failed,Login failed,Your password has expired. Please change your password to continue.
-INV-26111288,Kestrel Biotech,Ariba,2026-12-06,8,6557.32,Failed,PO not accepted,PO number not found.
-INV-26111295,Okonkwo Retail,Coupa,2026-11-25,19,7032.85,Failed,Login failed,Two-step verification required. Enter the code sent to your device.
+INV-26111288,Kestrel Biotech,Ariba,2026-12-06,8,6557.32,Failed,"Reported, not found on the portal",
+INV-26111295,Okonkwo Retail,Coupa,2026-11-25,19,7032.85,Failed,Timed out,
 INV-26111302,Ironvale Logistics,Coupa,2026-12-06,8,1042.63,Not attempted,Customer not set up,
 INV-26111309,Ravenhurst Insurance,Ariba,2026-11-22,22,11568.98,Failed,PO not accepted,PO number not found.
 INV-26111316,Vantor Media,Coupa,2026-12-09,5,4105.01,Not attempted,Customer not set up,
@@ -231,7 +231,7 @@ INV-26111596,Lumenfield Bank,Coupa,2026-12-09,5,32360.82,Failed,Login failed,Two
 INV-26111603,Quillon Telecom,Ariba,2026-12-10,4,23716.08,Not attempted,Customer not set up,
 INV-26111610,Quillon Telecom,Ariba,2026-11-17,27,6836.20,Not attempted,Customer not set up,
 INV-26111617,Quillon Telecom,Ariba,2026-11-19,25,8557.46,Not attempted,Customer not set up,
-INV-26111624,Pellucid Software,Ariba,2026-12-07,7,7097.41,Failed,Login failed,Your password has expired. Please change your password to continue.
+INV-26111624,Pellucid Software,Ariba,2026-12-07,7,7097.41,Failed,Timed out,
 INV-26111631,Selwick Foods,Coupa,2026-11-30,14,6350.10,Not attempted,Customer not set up,
 INV-26111638,Corrin Energy,Coupa,2026-12-05,9,2558.15,Not attempted,Customer not set up,
 INV-26111645,Vantor Media,Coupa,2026-12-02,12,2599.84,Not attempted,Customer not set up,
@@ -261,7 +261,7 @@ INV-26111806,Cobalt Ridge Mining,Ariba,2026-12-01,13,39525.42,Not attempted,Data
 INV-26111813,Okonkwo Retail,Coupa,2026-12-07,7,7734.39,Not attempted,Stopped by the check,
 INV-26111820,Corrin Energy,Coupa,2026-11-24,20,3326.05,Failed,Login failed,Two-step verification required. Enter the code sent to your device.
 INV-26111827,Brightwater Labs,Ariba,2026-12-10,4,2090.13,Not attempted,Customer not set up,
-INV-26111834,Okonkwo Retail,Coupa,2026-12-08,6,15577.17,Failed,Login failed,Two-step verification required. Enter the code sent to your device.
+INV-26111834,Okonkwo Retail,Coupa,2026-12-08,6,15577.17,Failed,Timed out,
 INV-26111841,Marisol Hotels,Tungsten,2026-12-12,2,2317.82,Not attempted,Customer not set up,
 INV-26111848,Duarte Systems,Tungsten,2026-12-11,3,2307.59,Not attempted,Customer not set up,
 INV-26111855,Quillon Telecom,Ariba,2026-12-05,9,38017.25,Not attempted,Customer not set up,
@@ -281,7 +281,7 @@ INV-26111946,Corrin Energy,Coupa,2026-12-01,13,5446.57,Not attempted,Customer no
 INV-26111953,Vantor Media,Coupa,2026-12-01,13,7349.42,Not attempted,Data missing,
 INV-26111960,Halvorsen Freight,Ariba,2026-11-26,18,2378.70,Not attempted,Customer not set up,
 INV-26111967,Duarte Systems,Tungsten,2026-12-12,2,5168.57,Not attempted,Customer not set up,
-INV-26111974,Halvorsen Freight,Ariba,2026-12-06,8,5695.70,Failed,PO not accepted,Invoice amount exceeds the amount remaining on the order.
+INV-26111974,Halvorsen Freight,Ariba,2026-12-06,8,5695.70,Failed,"Reported, not found on the portal",
 INV-26111981,Westbrook Utilities,Other,2026-11-28,16,1956.54,Not attempted,Customer not set up,
 INV-26111988,Kestrel Biotech,Ariba,2026-11-29,15,20710.80,Not attempted,Customer not set up,
 INV-26111995,Kestrel Biotech,Ariba,2026-12-09,5,3649.55,Not attempted,Stopped by the check,
@@ -314,7 +314,7 @@ INV-26112177,Galloway Chemicals,Coupa,2026-12-01,13,6700.12,Not attempted,Custom
 INV-26112184,Maplecrest Health,Ariba,2026-11-27,17,4393.06,Failed,PO not accepted,PO number not found.
 INV-26112191,Selwick Foods,Coupa,2026-12-08,6,1423.59,Failed,Login failed,Two-step verification required. Enter the code sent to your device.
 INV-26112198,Selwick Foods,Coupa,2026-12-10,4,12153.79,Not attempted,Customer not set up,
-INV-26112205,Tessaly Pharma,Ariba,2026-12-08,6,2842.63,Failed,Login failed,Your password has expired. Please change your password to continue.
+INV-26112205,Tessaly Pharma,Ariba,2026-12-08,6,2842.63,Failed,Timed out,
 INV-26112212,Corrin Energy,Coupa,2026-11-08,36,8616.31,Not attempted,Customer not set up,
 INV-26112219,Pellucid Software,Ariba,2026-12-08,6,4233.36,Not attempted,Customer not set up,
 INV-26112226,Ironvale Logistics,Coupa,2026-11-26,18,13999.52,Not attempted,Customer not set up,
@@ -343,7 +343,7 @@ INV-26112380,Fernhill Beverages,Tungsten,2026-12-06,8,5672.27,Not attempted,Stop
 INV-26112387,Cobalt Ridge Mining,Ariba,2026-11-22,22,2260.03,Failed,PO not accepted,Invoice amount exceeds the amount remaining on the order.
 INV-26112394,Vantor Media,Coupa,2026-11-07,37,976.22,Failed,Login failed,Two-step verification required. Enter the code sent to your device.
 INV-26112401,Maplecrest Health,Ariba,2026-12-05,9,3564.25,Not attempted,Customer not set up,
-INV-26112408,Quillon Telecom,Ariba,2026-12-04,10,13814.68,Failed,PO not accepted,PO number not found.
+INV-26112408,Quillon Telecom,Ariba,2026-12-04,10,13814.68,Failed,"Reported, not found on the portal",
 INV-26112415,Cobalt Ridge Mining,Ariba,2026-11-20,24,2748.16,Not attempted,Customer not set up,
 INV-26112422,Westbrook Utilities,Other,2026-11-25,19,5636.18,Not attempted,Customer not set up,
 INV-26112429,Marisol Hotels,Tungsten,2026-11-29,15,1884.66,Not attempted,Data missing,
@@ -376,7 +376,7 @@ INV-26112611,Ravenhurst Insurance,Ariba,2026-12-11,3,505.35,Failed,PO not accept
 INV-26112618,Okonkwo Retail,Coupa,2026-12-04,10,2445.88,Not attempted,Customer not set up,
 INV-26112625,Norrland Steel,Coupa,2026-12-13,1,6058.54,Not attempted,Customer not set up,
 INV-26112632,Tessaly Pharma,Ariba,2026-11-14,30,16716.96,Not attempted,Customer not set up,
-INV-26112639,Brightwater Labs,Ariba,2026-12-10,4,4785.64,Failed,PO not accepted,Invoice amount exceeds the amount remaining on the order.
+INV-26112639,Brightwater Labs,Ariba,2026-12-10,4,4785.64,Failed,"Reported, not found on the portal",
 INV-26112646,Ashby & Rowe,Tungsten,2026-11-12,32,2448.68,Not attempted,Data missing,
 INV-26112653,Ironvale Logistics,Coupa,2026-11-27,17,2357.04,Not attempted,Customer not set up,
 INV-26112660,Ashby & Rowe,Tungsten,2026-11-23,21,4195.47,Not attempted,Customer not set up,
@@ -385,7 +385,7 @@ INV-26112674,Maplecrest Health,Ariba,2026-12-06,8,26529.35,Failed,PO not accepte
 INV-26112681,Selwick Foods,Coupa,2026-12-07,7,21765.18,Not attempted,Customer not set up,
 INV-26112688,Corrin Energy,Coupa,2026-11-26,18,19492.83,Not attempted,Customer not set up,
 INV-26112695,Tessaly Pharma,Ariba,2026-12-12,2,17487.65,Not attempted,Customer not set up,
-INV-26112702,Cobalt Ridge Mining,Ariba,2026-12-10,4,1570.14,Failed,Login failed,Your password has expired. Please change your password to continue.
+INV-26112702,Cobalt Ridge Mining,Ariba,2026-12-10,4,1570.14,Failed,Timed out,
 INV-26112709,Lumenfield Bank,Coupa,2026-11-24,20,3502.48,Not attempted,Customer not set up,
 INV-26112716,Corrin Energy,Coupa,2026-12-13,1,1828.34,Failed,PO not accepted,Purchase order is closed and cannot be invoiced.
 INV-26112723,Thornbury Pharmacy,Other,2026-12-07,7,2981.20,Not attempted,Customer not set up,
@@ -432,7 +432,7 @@ INV-26113003,Ravenhurst Insurance,Ariba,2026-12-03,11,3484.40,Not attempted,Data
 INV-26113010,Ashby & Rowe,Tungsten,2026-11-29,15,8668.07,Not attempted,Customer not set up,
 INV-26113017,Quillon Telecom,Ariba,2026-12-11,3,991.11,Not attempted,Customer not set up,
 INV-26113024,Ashby & Rowe,Tungsten,2026-12-13,1,8123.33,Not attempted,Customer not set up,
-INV-26113031,Lumenfield Bank,Coupa,2026-12-12,2,4926.93,Failed,Login failed,Two-step verification required. Enter the code sent to your device.
+INV-26113031,Lumenfield Bank,Coupa,2026-12-12,2,4926.93,Failed,Timed out,
 INV-26113038,Selwick Foods,Coupa,2026-12-11,3,12461.97,Not attempted,Customer not set up,
 INV-26113045,Tessaly Pharma,Ariba,2026-12-13,1,44363.97,Failed,Invoice data rejected,Invoice date cannot be earlier than the purchase order date.
 INV-26113052,Norrland Steel,Coupa,2026-12-02,12,3482.64,Not attempted,Customer not set up,

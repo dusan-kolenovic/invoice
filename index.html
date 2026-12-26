@@ -372,7 +372,7 @@ body > .ii { max-width: 1240px; margin: 0 auto; }
         <div class="ii-hstat" id="op-failed">
           <p class="ii-hk">Failed · needs a fix</p>
           <div class="ii-hv" data-draw="ld-failed" data-source="lastday" data-field="failed" data-row="0">—</div>
-          <p class="ii-hl">A bot tried; the portal or login said no</p>
+          <p class="ii-hl">A bot tried; the upload did not go through</p>
         </div>
         <div class="ii-hstat" id="op-notatt">
           <p class="ii-hk">Not attempted · no bot tried</p>
@@ -446,7 +446,8 @@ body > .ii { max-width: 1240px; margin: 0 auto; }
     <dl>
       <dt>Invoice that needs a portal upload</dt><dd>An invoice we issued that must go into a customer's AP portal. Counted on the day it is issued, whether or not any bot tried it.</dd>
       <dt>Verified invoice upload</dt><dd>Read back from the portal with the same invoice number, amount and PO, the PDF attached, and a status that is not draft or rejected. This is the North Star: only a verified upload counts as uploaded.</dd>
-      <dt>Failed</dt><dd>A bot tried, and the portal or the login said no. It shows the portal's own words.</dd>
+      <dt>Failed</dt><dd>A bot tried, and the upload did not go through. It shows the portal's own words when the portal gives them.</dd>
+      <dt>Reported, not found</dt><dd>A bot reported this invoice as uploaded, but the portal does not show it. It counts as failed.</dd>
       <dt>Not attempted</dt><dd>No bot tried. The reason is one of: customer not set up, data missing, or stopped by the check before submit.</dd>
       <dt>Automation rate</dt><dd>The share of invoices that need a portal upload that a bot uploaded and we verified in the portal, whichever bot did it: HighRadius or ours. Shown for all portal customers and for MVP customers, so a good MVP rate cannot hide how much is still done by hand.</dd>
       <dt>First-time pass</dt><dd>The share of the invoices a bot tried that were verified on the first try, with no human touch. A retry after a fix does not count.</dd>
@@ -851,7 +852,7 @@ dash.draw('funnel', (el) => {
     { label: 'A bot tried to upload (HighRadius or ours)', value: r.tried, fill: 'color-mix(in srgb, ' + c + ' 45%, var(--color-panel))',
       drop: { text: n(r.portal_invoices - r.tried) + ' no bot tried · they go to manual upload' } },
     { label: 'The bot reported "uploaded"', value: r.said_uploaded, fill: 'color-mix(in srgb, ' + c + ' 75%, var(--color-panel))',
-      drop: { text: n(r.tried - r.said_uploaded) + ' failed · the portal or login said no' } },
+      drop: { text: n(r.tried - r.said_uploaded) + ' failed · the upload did not go through' } },
     { label: 'Invoices actually uploaded', value: r.verified, fill: c,
       drop: { text: n(r.not_verified) + ' invoices (' + window.iiMoney(r.not_verified_value) + ') reported "uploaded" but are not in the portal', bad: true } },
   ];
@@ -1066,7 +1067,7 @@ dash.draw('reasons', (el) => {
   const tip = document.createElement('div');
   tip.className = 'ii-tip';
   const groups = [
-    { state: 'Failed', head: 'A bot tried; the portal or login said no', fill: dash.colors[0] },
+    { state: 'Failed', head: 'A bot tried; the upload did not go through', fill: dash.colors[0] },
     { state: 'Not attempted', head: 'No bot tried', fill: 'color-mix(in srgb, var(--color-fg) 32%, var(--color-panel))' },
   ];
   const fills = [];
