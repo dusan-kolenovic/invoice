@@ -12,7 +12,7 @@ The new product dashboard for invoice ingestion: every invoice that needs a cust
 | File | What it holds |
 | --- | --- |
 | `index.html` | The whole page: styles, layout, calculations and charts (d3 from a CDN). |
-| `data/monthly.csv` | Per month: invoices that need a portal upload, bot tries, bot-reported uploads, verified uploads, MVP customers, first-time pass, average days. |
+| `data/monthly.csv` | Per month: invoices that need a portal upload, bot tries, bot-reported uploads, verified uploads, invoices already on the portal, MVP customers, first-time pass, average days. |
 | `data/weekly.csv` | Per week: invoices moved to same-day upload, count and dollars. |
 | `data/daily.csv` | Per working day: verified, failed, not attempted, wrong-document uploads, and the run time. |
 | `data/open_queue.csv` | Every invoice still waiting: amount, age, state, reason, and the portal's own message for failures. |

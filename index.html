@@ -260,7 +260,7 @@ body > .ii { max-width: 1240px; margin: 0 auto; }
   window.addEventListener('DOMContentLoaded', async () => {
     try {
       const files = ['monthly', 'weekly', 'daily', 'open_queue'];
-      const tables = await Promise.all(files.map((f) => d3.csv('data/' + f + '.csv')));
+      const tables = await Promise.all(files.map((f) => d3.csv('data/' + f + '.csv?v=20261226b')));
       files.forEach((f, i) => { results[f] = tables[i]; });
       Object.entries(calcs).forEach(([id, def]) => { results[id] = def.fn(...def.inputs.map((i) => results[i])); });
       status = 'ok';
@@ -484,7 +484,7 @@ dash.calc('mg', {
     return [{
       month_label: new Date(last.month + '-01T00:00:00Z').toLocaleString('en-GB', { month: 'long', timeZone: 'UTC' }),
       month_year: new Date(last.month + '-01T00:00:00Z').toLocaleString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }),
-      portal_invoices: portal, tried, said_uploaded: said, verified,
+      portal_invoices: portal, tried, said_uploaded: said, verified, already: +last.already_on_portal || 0,
       rate_all: pct(verified, portal),
       mvp_invoices: +last.mvp_invoices, mvp_verified: +last.mvp_verified,
       rate_mvp: pct(+last.mvp_verified, +last.mvp_invoices),
@@ -850,24 +850,27 @@ dash.draw('funnel', (el) => {
   const steps = [
     { label: 'Invoices that need a portal upload', value: r.portal_invoices, fill: 'color-mix(in srgb, var(--color-fg) 16%, var(--color-panel))' },
     { label: 'A bot tried to upload (HighRadius or ours)', value: r.tried, fill: 'color-mix(in srgb, ' + c + ' 45%, var(--color-panel))',
-      drop: { text: n(r.portal_invoices - r.tried) + ' no bot tried · they go to manual upload' } },
+      drops: [
+        { text: n(r.already) + ' already on the portal · not counted as a bot upload' },
+        { text: n(r.portal_invoices - r.tried - r.already) + ' no bot tried · they go to manual upload' },
+      ] },
     { label: 'The bot reported "uploaded"', value: r.said_uploaded, fill: 'color-mix(in srgb, ' + c + ' 75%, var(--color-panel))',
-      drop: { text: n(r.tried - r.said_uploaded) + ' failed · the upload did not go through' } },
+      drops: [{ text: n(r.tried - r.said_uploaded) + ' failed · the upload did not go through' }] },
     { label: 'Invoices actually uploaded', value: r.verified, fill: c,
-      drop: { text: n(r.not_verified) + ' invoices (' + window.iiMoney(r.not_verified_value) + ') reported "uploaded" but are not in the portal', bad: true } },
+      drops: [{ text: n(r.not_verified) + ' invoices (' + window.iiMoney(r.not_verified_value) + ') reported "uploaded" but are not in the portal', bad: true }] },
   ];
   const tip = document.createElement('div');
   tip.className = 'ii-tip';
   const fills = [];
   steps.forEach((st) => {
-    if (st.drop) {
+    (st.drops || []).forEach((drop) => {
       const d = document.createElement('div');
-      d.className = 'ii-fdrop' + (st.drop.bad ? ' bad' : '');
+      d.className = 'ii-fdrop' + (drop.bad ? ' bad' : '');
       const sp = document.createElement('span');
-      sp.textContent = '− ' + st.drop.text;
+      sp.textContent = '− ' + drop.text;
       d.append(sp);
       el.append(d);
-    }
+    });
     const row = document.createElement('div');
     row.className = 'ii-fst';
     const l = document.createElement('span');
