@@ -309,7 +309,7 @@ body > .ii { max-width: 1240px; margin: 0 auto; }
         <h2>Automation rate by month</h2>
         <p class="ii-gsub">Share of invoices uploaded by a bot and verified in the portal</p>
         <div class="ii-hchart" data-draw="mg-chart" data-source="monthly"></div>
-        <div class="ii-hkey" aria-hidden="true"><span><i class="line"></i>All portal customers</span><span><i class="line2"></i>MVP customers</span><span><i class="goal"></i>HighRadius promise</span></div>
+        <div class="ii-hkey" aria-hidden="true"><span><i class="line"></i>All portal customers</span><span><i class="line2"></i>MVP customers</span><span><i class="goal"></i>Expected rate</span></div>
       </div>
     </section>
 
@@ -453,13 +453,13 @@ body > .ii { max-width: 1240px; margin: 0 auto; }
       <dt>First-time pass</dt><dd>The share of the invoices a bot tried that were verified on the first try, with no human touch. A retry after a fix does not count.</dd>
       <dt>Moved to same-day upload</dt><dd>Invoices that used to wait for a manual upload and are now verified in the portal on the day they are issued.</dd>
       <dt>Wrong-document upload</dt><dd>An upload where the portal holds a different customer, PO, amount or invoice number than the invoice we issued. HireRight treats it as a data breach.</dd>
-      <dt>HighRadius promise</dt><dd>HighRadius was expected to upload about 30% of the invoices that need a portal upload.</dd>
+      <dt>Expected rate</dt><dd>HighRadius was expected to upload about 30% of the invoices that need a portal upload.</dd>
     </dl>
   </details>
 </div>
 
 <script>
-const TARGET = 30;      // HighRadius promise: share of invoices that need a portal upload it was expected to load
+const TARGET = 30;      // Expected rate: share of invoices that need a portal upload it was expected to load
 const OBLIGATION = 10;  // days within which we must upload after invoice issue
 window.II = { TARGET, OBLIGATION, EASE: 'cubic-bezier(0.22, 0.61, 0.36, 1)' };
 // Entry motion plays once per drawing, on its first draw with rows, and never with reduced motion.
@@ -725,7 +725,7 @@ dash.draw('mg-chart', (el) => {
   const W = Math.max(el.clientWidth, 240), H = 226;
   const last = rows[rows.length - 1], lastMvp = mvpRows[mvpRows.length - 1];
   const svg = d3.select(el).append('svg').attr('width', W).attr('height', H).attr('role', 'img')
-    .attr('aria-label', 'Automation rate by month, ' + rows[0].label + ' to ' + last.label + '. All portal customers ' + last.all.toFixed(1) + '%' + (lastMvp ? ', MVP customers ' + lastMvp.mvp.toFixed(1) + '%' : '') + '. HighRadius promise ' + TARGET + '%.');
+    .attr('aria-label', 'Automation rate by month, ' + rows[0].label + ' to ' + last.label + '. All portal customers ' + last.all.toFixed(1) + '%' + (lastMvp ? ', MVP customers ' + lastMvp.mvp.toFixed(1) + '%' : '') + '. Expected rate ' + TARGET + '%.');
   const y = d3.scaleLinear().domain([0, 100]);
   const ticks = [0, 25, 50, 75, 100];
   const ml = Math.ceil(d3.max(ticks, (t) => iiMeasure(svg, 'ii-hax', t + '%'))) + 10;
@@ -744,7 +744,7 @@ dash.draw('mg-chart', (el) => {
   g.append('line').attr('x1', ml).attr('x2', W - mr).attr('y1', y(TARGET)).attr('y2', y(TARGET))
     .style('stroke', 'rgba(255,255,255,0.7)').attr('stroke-width', 1.5).attr('stroke-dasharray', '4 5');
   g.append('text').attr('class', 'ii-hax').attr('x', ml + 6).attr('y', y(TARGET) - 7).style('fill', '#fff').style('font-weight', 600)
-    .text('HighRadius promise ' + TARGET + '%');
+    .text('Expected rate ' + TARGET + '%');
   const line = d3.line().x((r) => x(r.month));
   const allPath = g.append('path').datum(rows).attr('d', line.y((r) => y(r.all)))
     .style('fill', 'none').style('stroke', '#fff').attr('stroke-width', 2.5).attr('stroke-linejoin', 'round').attr('stroke-linecap', 'round');
